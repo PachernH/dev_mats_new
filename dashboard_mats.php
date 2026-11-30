@@ -25,12 +25,11 @@ $process_func = isset($_SESSION['PROCESS_GROUP']) ? htmlspecialchars($_SESSION['
 // 2. แปลงค่า Function/Department เป็นชื่อแสดงผล
 $func_names = [
     'pd'   => 'Production (PD)',
-    'qac'  => 'Quality Assurance (TC&QA&QC)',
-    'wh'   => 'Warehouse (WH&SH&ACC)',
+    'qac'  => 'Quality Assurance (TC)',
+    'wh'   => 'Warehouse (WH&SH&FN)',
     'st'   => 'Store/Office (ST&OFF)',
-    'bi'   => 'Business Intelligence (BI)',
-    'sale' => 'Sales (Sale)',
-    'root' => 'Administrator (Admin)'
+    'sale' => 'Sales (MK&PP)',
+    'root' => 'Administrator (IT)'
 ];
 $display_func_name = isset($func_names[$folder_func]) ? $func_names[$folder_func] : strtoupper($folder_func);
 
@@ -267,10 +266,10 @@ $all_working = RT_CoilWorking();
 
                                 <div class="space-y-3 text-center">
                                     <h4 class="text-[14px] font-bold text-slate-400 uppercase">Output</h4>
-                                    <a href="template_mats.php?func=<?php echo $folder_func; ?>" class="flow-card block p-4 bg-slate-900 text-white rounded-xl shadow-sm no-underline hover:no-underline">
+                                    <a href="booking_shipment_list_mats.php?func=<?php echo $folder_func; ?>" class="flow-card block p-4 bg-slate-900 text-white rounded-xl shadow-sm no-underline hover:no-underline">
                                         <div class="text-bg font-bold leading-tight">Booking</div>
                                     </a>
-                                    <a href="template_mats.php?func=<?php echo $folder_func; ?>" class="flow-card block p-4 bg-white border border-slate-200 rounded-lg text-bg text-slate-700 font-medium no-underline hover:no-underline">
+                                    <a href="invoice_list_mats.php?func=<?php echo $folder_func; ?>" class="flow-card block p-4 bg-white border border-slate-200 rounded-lg text-bg text-slate-700 font-medium no-underline hover:no-underline">
                                         Generate Invoice
                                     </a>
                                 </div>

@@ -6,6 +6,7 @@ $iduser_func     = isset($_SESSION['ID']) ? htmlspecialchars($_SESSION['ID'], EN
 $folder_func     = isset($_SESSION['FUNC']) ? htmlspecialchars($_SESSION['FUNC'], ENT_QUOTES, 'UTF-8') : '';
 $position_func   = isset($_SESSION['POSITION']) ? strtoupper(trim($_SESSION['POSITION'])) : '';
 $department_func = isset($_SESSION['DEPARTMENT']) ? strtoupper(trim($_SESSION['DEPARTMENT'])) : '';
+$selection_func = isset($_SESSION['SECTION']) ? strtoupper(trim($_SESSION['SECTION'])) : '';
 
 if (empty($iduser_func)) {
     header("Location: index.php");
@@ -14,8 +15,9 @@ if (empty($iduser_func)) {
 
 $current_func = strtoupper(trim(!empty($folder_func) ? $folder_func : ($_GET['func'] ?? '')));
 $current_dept = strtoupper(trim($department_func));
+
 //$is_invoice_authorized = ($current_func === 'WH' || $current_dept === 'IT' || $current_dept === 'FN');
-$is_invoice_authorized = ($current_dept === 'FN' || $current_dept === 'IT');
+$is_invoice_authorized = ($selection_func === 'FN' || $current_dept === 'IT');
 
  if (!$is_invoice_authorized) {
     echo "<script>

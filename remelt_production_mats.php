@@ -15,6 +15,27 @@ include 'function_mats.php';
 // ป้องกันกรณีไม่มี Session เพื่อไม่ให้เกิด Undefined array key Warning
 $folder_func = isset($_SESSION['FUNC']) ? htmlspecialchars($_SESSION['FUNC'], ENT_QUOTES, 'UTF-8') : '';
 $group_func  = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], ENT_QUOTES, 'UTF-8') : '';
+$position_func   = isset($_SESSION['POSITION']) ? strtoupper(trim($_SESSION['POSITION'])) : '';
+$department_func = isset($_SESSION['DEPARTMENT']) ? strtoupper(trim($_SESSION['DEPARTMENT'])) : '';
+
+// =========================================================================
+// สิทธิ์พิเศษ: ต้องเป็น CEO, MANAGER, SUPERVISOR และต้องอยู่แผนก PD, IT, TC, MG
+// =========================================================================
+$bypass_positions    = ['CEO', 'MANAGER', 'SUPERVISOR'];
+$allowed_departments = ['PD', 'IT', 'TC', 'MG'];
+
+$is_supervisor_up = in_array($position_func, $bypass_positions) && in_array($department_func, $allowed_departments);
+
+// ตรวจสอบ Line Process เฉพาะกระบวนการ Blanking (Line 1, 2, 3, 4, 5)
+
+if (!$is_supervisor_up) {
+    echo "<script>
+            alert('เตือน: คุณไม่มีสิทธิ์ในการทำงานใน function นี้');
+            window.location.href = 'dashboard_mats.php';
+          </script>";
+    exit();
+}
+
 ?>
 <!doctype html>
 <html lang="en">

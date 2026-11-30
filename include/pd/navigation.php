@@ -2,6 +2,9 @@
 // เริ่ม session ก่อน ANY output
 $name_func = isset($_SESSION['NAMEFUNC']) ? htmlspecialchars($_SESSION['NAMEFUNC'], ENT_QUOTES, 'UTF-8') : '';
 $group_func = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], ENT_QUOTES, 'UTF-8') : '';
+
+$is_authorized = ($group_func === 'IT-MANAGER' || $group_func === 'FN-MANAGER' || $group_func === 'FN-SUPERVISOR' || $group_func === 'SH-SUPERVISOR' || $group_func === 'PL-SUPERVISOR' || $group_func === 'PD-SUPERVISOR' || $group_func === 'MK-SUPERVISOR' || $group_func === 'TC-SUPERVISOR' || $group_func === 'WH-SUPERVISOR') ;
+
 ?>
 
 <html>
@@ -220,7 +223,7 @@ $group_func = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], E
                         </div>
                     </a>
                 </li>
-<?php if($group_func == 'IT-MANAGER'){?>
+<?php  if ($is_authorized){?>
                 <li>
                     <div class="box <?php echo in_array($menu, ['compo', 'temper', 'mg_grade', 'wk_process']) ? 'check-box' : '' ?>">
                         <div class="menu-link-content">

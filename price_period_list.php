@@ -2,7 +2,8 @@
 session_start();
 $iduser_func     = $_SESSION['ID'] ?? '';
 $folder_func     = $_SESSION['FUNC'] ?? '';
-$department_func = strtoupper(trim($_SESSION['DEPARTMENT'] ?? ''));
+$department_func = isset($_SESSION['DEPARTMENT']) ? strtoupper(trim($_SESSION['DEPARTMENT'])) : '';
+$selection_func = isset($_SESSION['SECTION']) ? strtoupper(trim($_SESSION['SECTION'])) : '';
 
 if (empty($iduser_func)) {
     header("Location: index.php");
@@ -10,10 +11,21 @@ if (empty($iduser_func)) {
 }
 
 $current_func = strtoupper(trim(!empty($folder_func) ? $folder_func : ($_GET['func'] ?? '')));
-$is_authorized = ($current_func === 'SALE' || $department_func === 'MK');
+
+//$is_authorized = ($current_func === 'SALE' || $department_func === 'MK');
 
 $search_period = htmlspecialchars(trim($_GET['search_period'] ?? ''), ENT_QUOTES, 'UTF-8');
 $search_cust   = htmlspecialchars(trim($_GET['search_cust'] ?? ''), ENT_QUOTES, 'UTF-8');
+
+$is_authorized = ($department_func === 'IT' || $selection_func === 'MK' || $selection_func === 'PP') ;
+
+ if (!$is_authorized) {
+    echo "<script>
+            alert('เตือน: สิทธิ์การทำงานของคุณ ไม่ตรงกับกระบวนการนี้ กรุณาติดต่อผู้ดูแลระบบ');
+            window.location.href = 'dashboard_mats.php';
+          </script>";
+ } 
+
 ?>
 <!doctype html>
 <html lang="en">

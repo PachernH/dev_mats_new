@@ -52,22 +52,19 @@ if(isset($_POST['username']) && isset($_POST['pw'])){
                     $_SESSION['NAMEFUNC'] = "Production (PD)";
                     break; 
                 case "qac":
-                    $_SESSION['NAMEFUNC'] = "Quality Assurance (QA&QC)";
+                    $_SESSION['NAMEFUNC'] = "Quality Assurance (TC)";
                     break;
                 case "wh":
-                    $_SESSION['NAMEFUNC'] = "Warehouse (WH&FG)";
+                    $_SESSION['NAMEFUNC'] = "Warehouse (WH&SH&FN)";
                     break;
                 case "st":
-                    $_SESSION['NAMEFUNC'] = "Store (STORE)";
-                    break;    
-                case "bi":
-                    $_SESSION['NAMEFUNC'] = "Business Intelligence (BI)";
+                    $_SESSION['NAMEFUNC'] = "Store/Office (ST&OFF)";
                     break;    
                 case "sale":
-                    $_SESSION['NAMEFUNC'] = "Sales (Sale)";
+                    $_SESSION['NAMEFUNC'] = "Sales (MK&PP)";
                     break;     
                 case "root":
-                    $_SESSION['NAMEFUNC'] = "Administrator (Admin)";
+                    $_SESSION['NAMEFUNC'] = "Administrator (IT)";
                     break;
                 default:
                     $_SESSION['NAMEFUNC'] = "Not found data";
@@ -77,7 +74,7 @@ if(isset($_POST['username']) && isset($_POST['pw'])){
             $folder_name = $func;
             $target_dir = "include/$folder_name/" . strtolower($row['MENU_GROUP']);
             $target_file = $target_dir . '/navigation.php';
-            $source_file = 'include/navigation_temp.php';
+            $source_file = 'include/navigation.php';
 
             if (!file_exists($target_file)) {
                  copy($source_file, $target_file);
