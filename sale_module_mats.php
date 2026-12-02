@@ -69,103 +69,128 @@ $group_func  = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], 
             </div>
         </nav>
 
-        <div class="container-fluid" style="padding-top: 20px;">
-            
-            <!-- Content Area -->
-                    <div class="lg:col-span-4 space-y-4">
-                        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 relative">
-                            <div class="absolute -top-3 left-4 bg-blue-600 text-white px-3 py-0.5 rounded-full text-[14px] font-bold uppercase tracking-wider">
-                                Module
-                            </div>
-                            &nbsp;
-                            <div class="flex flex-col gap-3 mt-2">
-                                <a href="saleorder_list_mats.php?func=<?php echo $folder_func; ?>&type=sale" class="flow-card p-3 bg-blue-50 border border-blue-100 rounded-lg flex items-center gap-3 no-underline hover:no-underline">
-                                    <div class="w-8 h-8 bg-blue-500 rounded flex items-center justify-center text-white shadow-sm"></div>
-                                    <div>
-                                        <div class="text-bg font-bold text-blue-900">Customer Order (Sale Order)</div>
-                                        <div class="text-[10px] text-blue-600 uppercase">Function</div>
-                                    </div>
-                                </a>
 
-                                <div class="flex justify-center text-slate-300 py-1">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
-                                </div>
-                                
-                                <a href="load_edi_data_mats.php?func=<?php echo $folder_func; ?>&type=job" class="flow-card p-3 bg-blue-50 border border-blue-100 rounded-lg flex items-center gap-3 no-underline hover:no-underline">
-                                    <div class="w-8 h-8 bg-blue-500 rounded flex items-center justify-center text-white shadow-sm"></div>
-                                    <div>
-                                        <div class="text-bg font-bold text-blue-900">Load EDI Data (Sale Order) for MIL Customer</div>
-                                        <div class="text-[10px] text-blue-600 uppercase">Function (CSV)</div>
-                                    </div>
-                                </a>          
-                                
-                                <div class="flex justify-center text-slate-300 py-1">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
-                                </div>
-                                
-                                <a href="load_edi_manual_mats.php?func=<?php echo $folder_func; ?>&type=job" class="flow-card p-3 bg-blue-50 border border-blue-100 rounded-lg flex items-center gap-3 no-underline hover:no-underline">
-                                    <div class="w-8 h-8 bg-blue-500 rounded flex items-center justify-center text-white shadow-sm"></div>
-                                    <div>
-                                        <div class="text-bg font-bold text-blue-900">Load EDI Data (Sale Order) for Other Customer</div>
-                                        <div class="text-[10px] text-blue-600 uppercase">Function (Excel)</div>
-                                    </div>
-                                </a>             
-                                
-                                <div class="flex justify-center text-slate-300 py-1">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
-                                </div>
-                                
-                                <a href="load_edi_lme_mats.php?func=<?php echo $folder_func; ?>&type=job" class="flow-card p-3 bg-blue-50 border border-blue-100 rounded-lg flex items-center gap-3 no-underline hover:no-underline">
-                                    <div class="w-8 h-8 bg-blue-500 rounded flex items-center justify-center text-white shadow-sm"></div>
-                                    <div>
-                                        <div class="text-bg font-bold text-blue-900">Load EDI LME 3 Month</div>
-                                        <div class="text-[10px] text-blue-600 uppercase">Function (CSV)</div>
-                                    </div>
-                                </a>                                  
+        <div class="content">    
+            <div class="w-full mx-auto">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    
+                                <div class="lg:col-span-4 space-y-4">
+                                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 relative">
+                                        <div class="absolute -top-3 left-4 bg-blue-600 text-white px-3 py-0.5 rounded-full text-[14px] font-bold uppercase tracking-wider">
+                                            MODULE
+                                        </div>
+                                        
+                                        <div class="flex flex-col gap-3 mt-2">                                            
+                                            <a href="saleorder_list_mats.php?func=<?php echo $folder_func; ?>&type=sale" class="flow-card p-3 bg-blue-50 border border-blue-100 rounded-lg flex items-center gap-3 no-underline hover:no-underline">
+                                                <div class="w-8 h-8 bg-blue-500 rounded flex items-center justify-center text-white shadow-sm"></div>
+                                                <div>
+                                                    <div class="text-bg font-bold text-blue-900">Customer Order (Sale Order)</div>
+                                                    <div class="text-[10px] text-blue-600 uppercase">Function</div>
+                                                </div>
+                                            </a>      
 
-                                <div class="flex justify-center text-slate-300 py-1">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
-                                </div>
-                                
-                                <a href="maintain_cust_id_saleorder_mats.php?func=<?php echo $folder_func; ?>&type=job" class="flow-card p-3 bg-blue-50 border border-blue-100 rounded-lg flex items-center gap-3 no-underline hover:no-underline">
-                                    <div class="w-8 h-8 bg-blue-500 rounded flex items-center justify-center text-white shadow-sm"></div>
-                                    <div>
-                                        <div class="text-bg font-bold text-blue-900">Maintain Customer ID of Customer Order (Sale Order)</div>
-                                        <div class="text-[10px] text-blue-600 uppercase">Function</div>
-                                    </div>
-                                </a>                             
-                                
-                                <div class="flex justify-center text-slate-300 py-1">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
-                                </div>
-                                
-                                <a href="price_period_list.php?func=<?php echo $folder_func; ?>&type=job" class="flow-card p-3 bg-blue-50 border border-blue-100 rounded-lg flex items-center gap-3 no-underline hover:no-underline">
-                                    <div class="w-8 h-8 bg-blue-500 rounded flex items-center justify-center text-white shadow-sm"></div>
-                                    <div>
-                                        <div class="text-bg font-bold text-blue-900">Maintain Monthly Calculate Pricing</div>
-                                        <div class="text-[10px] text-blue-600 uppercase">Function</div>
-                                    </div>
-                                </a>
+                                            <div class="flex justify-center text-slate-300 py-1">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+                                            </div>
+                                            
+                                            <a href="maintain_cust_id_saleorder_mats.php?func=<?php echo $folder_func; ?>&type=sale" class="flow-card p-3 bg-blue-50 border border-blue-100 rounded-lg flex items-center gap-3 no-underline hover:no-underline">
+                                                <div class="w-8 h-8 bg-blue-500 rounded flex items-center justify-center text-white shadow-sm"></div>
+                                                <div>
+                                                    <div class="text-bg font-bold text-blue-900">Maintain Customer ID of Customer Order (Sale Order)</div>
+                                                    <div class="text-[10px] text-blue-600 uppercase">Function</div>
+                                                </div>
+                                            </a>     
 
-                                <div class="flex justify-center text-slate-300 py-1">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
-                                </div>
-                                
-                                <a href="price_period_list.php?func=<?php echo $folder_func; ?>&type=job" class="flow-card p-3 bg-blue-50 border border-blue-100 rounded-lg flex items-center gap-3 no-underline hover:no-underline">
-                                    <div class="w-8 h-8 bg-blue-500 rounded flex items-center justify-center text-white shadow-sm"></div>
-                                    <div>
-                                        <div class="text-bg font-bold text-blue-900">Maintain Base Cost and Preminum</div>
-                                        <div class="text-[10px] text-blue-600 uppercase">Function</div>
+                                        </div>
+
                                     </div>
-                                </a>
-                                &nbsp;
-                            </div>
-                        </div>
+                                </div>
 
-                    </div>        
-                    &nbsp;    
+                                <div class="lg:col-span-4 space-y-4">
+                                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 relative">
+                                        <div class="absolute -top-3 left-4 bg-blue-600 text-white px-3 py-0.5 rounded-full text-[14px] font-bold uppercase tracking-wider">
+                                          MODULE  
+                                        </div>
 
+                                        <div class="flex flex-col gap-3 mt-2">                                                                                        
+                                            <a href="price_period_list.php?func=<?php echo $folder_func; ?>&type=sale" class="flow-card p-3 bg-blue-50 border border-blue-100 rounded-lg flex items-center gap-3 no-underline hover:no-underline">
+                                                <div class="w-8 h-8 bg-blue-500 rounded flex items-center justify-center text-white shadow-sm"></div>
+                                                <div>
+                                                    <div class="text-bg font-bold text-blue-900">Maintain Monthly Calculate Pricing</div>
+                                                    <div class="text-[10px] text-blue-600 uppercase">Function</div>
+                                                </div>
+                                            </a>        
+
+                                            <div class="flex justify-center text-slate-300 py-1">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+                                            </div>
+                                            
+                                            <a href="price_period_list.php?func=<?php echo $folder_func; ?>&type=sale" class="flow-card p-3 bg-blue-50 border border-blue-100 rounded-lg flex items-center gap-3 no-underline hover:no-underline">
+                                                <div class="w-8 h-8 bg-blue-500 rounded flex items-center justify-center text-white shadow-sm"></div>
+                                                <div>
+                                                    <div class="text-bg font-bold text-blue-900">Maintain Base Cost and Preminum</div>
+                                                    <div class="text-[10px] text-blue-600 uppercase">Function</div>
+                                                </div>
+                                            </a>                                                     
+                                        </div>                                   
+                                        
+                                    </div>
+                                </div>
+                    
+                                <div class="lg:col-span-4 space-y-4">
+                                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 relative">
+                                        <div class="absolute -top-3 left-4 bg-blue-600 text-white px-3 py-0.5 rounded-full text-[14px] font-bold uppercase tracking-wider">
+                                           MODULE 
+                                        </div>
+
+                                        <div class="flex flex-col gap-3 mt-2">
+  
+                                        <div class="flex flex-col gap-3 mt-2">
+                                            <a href="load_edi_data_mats.php?func=<?php echo $folder_func; ?>&type=sale" class="flow-card p-3 bg-blue-50 border border-blue-100 rounded-lg flex items-center gap-3 no-underline hover:no-underline">
+                                                <div class="w-8 h-8 bg-blue-500 rounded flex items-center justify-center text-white shadow-sm"></div>
+                                                <div>
+                                                    <div class="text-bg font-bold text-blue-900">Load EDI Data (Sale Order) for MIL Customer</div>
+                                                    <div class="text-[10px] text-blue-600 uppercase">Function</div>
+                                                </div>
+                                            </a>
+
+                                            <div class="flex justify-center text-slate-300 py-1">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+                                            </div>
+
+                                            <a href="load_edi_manual_mats.php?func=<?php echo $folder_func; ?>&type=sale" class="flow-card p-3 bg-blue-50 border border-blue-100 rounded-lg flex items-center gap-3 no-underline hover:no-underline">
+                                                <div class="w-8 h-8 bg-blue-500 rounded flex items-center justify-center text-white shadow-sm"></div>
+                                                <div>
+                                                    <div class="text-bg font-bold text-blue-900">Load EDI Data (Sale Order) for Other Customer</div>
+                                                    <div class="text-[10px] text-blue-600 uppercase">Function</div>
+                                                </div>
+                                            </a>
+
+                                            <div class="flex justify-center text-slate-300 py-1">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+                                            </div>
+                                            
+                                            <a href="load_edi_lme_mats.php?func=<?php echo $folder_func; ?>&type=sale" class="flow-card p-3 bg-blue-50 border border-blue-100 rounded-lg flex items-center gap-3 no-underline hover:no-underline">
+                                                <div class="w-8 h-8 bg-blue-500 rounded flex items-center justify-center text-white shadow-sm"></div>
+                                                <div>
+                                                    <div class="text-bg font-bold text-blue-900">Load EDI LME 3 Month</div>
+                                                    <div class="text-[10px] text-blue-600 uppercase">Function</div>
+                                                </div>
+                                            </a>  
+                                            
+                                        </div>                                                 
+
+                                        </div>                                               
+                                        
+                                    </div>
+                                </div>
+
+                                <div class="flex justify-center text-slate-300 py-1">                                   
+                                </div>                            
+                </div>
+            </div>
         </div>
+
         <?php include 'include/content-footer.php';?>
     </div>
 </div>

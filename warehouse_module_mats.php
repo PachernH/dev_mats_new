@@ -68,6 +68,7 @@ $group_func  = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], 
                 <?php include 'include/navbar.php';?>
             </div>
         </nav>
+        
         <div class="content">    
             <div class="w-full mx-auto">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">

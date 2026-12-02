@@ -944,13 +944,15 @@ $periods      = $conn->query("SELECT DISTINCT PRICE_PERIOD FROM PRICMSTR1 WHERE 
                                     <div class="form-group-custom">
                                         <label>LME Type</label>
                                         <select class="form-control form-control-sm" id="i_lmetype" onchange="on_change_item_lme()">
-                                            <option value="D-DAILY">D-DAILY</option>
-                                            <option value="B-WBP LME">B-WBP LME</option>
-                                            <option value="W-WBP">W-WBP</option>
-                                            <option value="M-MONTHLY">M-MONTHLY</option>
-                                            <option value="O-MANUALLY">O-MANUALLY</option>
-                                            <option value="D-DAILY CASH">D-DAILY CASH</option>
-                                            <option value="M-MONTHLY CASH">M-MONTHLY CASH</option>
+                                                <option value="D-DAILY">D-DAILY</option>
+                                                <option value="B-WBP LME">B-WBP LME</option>
+                                                <option value="W-WBP">W-WBP</option>
+                                                <option value="M-MONTHLY">M-MONTHLY</option>
+                                                <option value="O-MANUALLY">O-MANUALLY</option>
+                                                <option value="D-DAILY CASH">D-DAILY CASH</option>
+                                                <option value="B-WBP LME CASH">B-WBP LME CASH</option>
+                                                <option value="W-WBP CASH">W-WBP CASH</option>
+                                                <option value="M-MONTHLY CASH">M-MONTHLY CASH</option>
                                         </select>
                                     </div>
                                 </div>
