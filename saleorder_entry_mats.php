@@ -463,6 +463,8 @@ $periods      = $conn->query("SELECT DISTINCT PRICE_PERIOD FROM PRICMSTR1 WHERE 
                                                     <option value="M-MONTHLY">M-MONTHLY</option>
                                                     <option value="O-MANUALLY">O-MANUALLY</option>
                                                     <option value="D-DAILY CASH">D-DAILY CASH</option>
+                                                    <option value="B-WBP LME CASH">B-WBP LME CASH</option>
+                                                    <option value="W-WBP CASH">W-WBP CASH</option>
                                                     <option value="M-MONTHLY CASH">M-MONTHLY CASH</option>
                                                 </select>
                                             </div>
@@ -1292,7 +1294,8 @@ function on_change_lme() {
     var lme_date = document.getElementById("h_lmedate").value;
     if (!lme_date) return;
 
-    if (lme_type === 'O-MANUALLY' || lme_type === 'D-DAILY CASH' || lme_type === 'M-MONTHLY CASH') {
+    //if (lme_type === 'O-MANUALLY' || lme_type === 'D-DAILY CASH' || lme_type === 'M-MONTHLY CASH') {
+    if (lme_type === 'O-MANUALLY') {
         document.getElementById("h_stdv").value = "0.00";
         document.getElementById("h_factor").value = "0.00";
         document.getElementById("h_stdxfactor").value = "0.00";

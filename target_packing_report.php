@@ -21,7 +21,6 @@ $group_func = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], E
     
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
-    <!-- เพิ่ม SheetJS สำหรับ Export Excel -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     
     <style>
@@ -47,14 +46,12 @@ $group_func = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], E
         .tab-btn { padding: 9px 20px; font-weight: 700; font-size: 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #64748b; cursor: pointer; text-decoration: none; transition: all 0.2s; }
         .tab-btn.active { background: #059669; color: #fff; border-color: #059669; box-shadow: 0 2px 4px rgba(5, 150, 105, 0.2); }
         
-        /* CSS ตาราง Daily */
         .table-report { font-size: 12px; margin-top: 20px; border-collapse: collapse; width: 100%; white-space: nowrap; }
         .table-report th, .table-report td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: right; }
         .table-report td:first-child { text-align: left; background-color: #e2e8f0; font-weight: 700; color: #475569; width: 250px; }
         .table-report tr:hover td:not(:first-child) { background-color: #f0f9ff; }
         .table-report td.negative { color: #dc2626; }
         
-        /* หัวตาราง Daily (ทั้ง 2 แถว) ให้เป็นสีฟ้าเทา */
         .table-report thead tr th, 
         .table-report thead tr td {
             background-color: #5b7db1 !important;
@@ -63,7 +60,6 @@ $group_func = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], E
             text-align: center;
         }
 
-        /* CSS ตาราง Monthly */
         .table-monthly th, .table-monthly td { border: 1px solid #cbd5e1 !important; }
         .table-monthly thead th { 
             background-color: #5b7db1 !important; 
@@ -133,19 +129,16 @@ $group_func = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], E
                             <option value="16100">14,000+2100</option>
                         </select>
                     </div>
-                    <!-- Checkbox Exclude Sunday -->
                     <div class="filter-item" style="flex-direction: row; align-items: center; height: 40px; gap: 8px; margin-bottom: 2px;">
                         <input type="checkbox" id="excludeSunday" style="width: 18px; height: 18px; cursor: pointer;">
                         <label for="excludeSunday" style="margin: 0; font-size: 14px; font-weight: 600; color: #1e293b; cursor: pointer;">Exclude Sunday</label>
                     </div>
-                    <!-- Checkbox Show Forward Loading (เอา checked ออกแล้ว) -->
                     <div class="filter-item" style="flex-direction: row; align-items: center; height: 40px; gap: 8px; margin-bottom: 2px;">
                         <input type="checkbox" id="showForward" style="width: 18px; height: 18px; cursor: pointer;">
                         <label for="showForward" style="margin: 0; font-size: 14px; font-weight: 600; color: #1e293b; cursor: pointer;">Show Forward Loading</label>
                     </div>
                     
                     <button id="btnGenerate" class="btn-search">Generate Report</button>
-                    <!-- ปุ่ม Export Excel -->
                     <button id="btnExport" class="btn-export" style="display: none;">Export to Excel</button>
                 </div>
 
@@ -235,7 +228,6 @@ let monthlyChartInstance = null;
 let globalData = null;
 const currentMonth = new Date().getMonth() + 1;
 
-// ตรวจสอบการเปลี่ยน Checkbox Forward Loading ให้วาดตารางใหม่ทันที
 document.getElementById('showForward').addEventListener('change', function() {
     if(globalData) {
         if(document.getElementById('btnDaily').classList.contains('active')) {
@@ -271,7 +263,6 @@ document.getElementById('selectMonth').addEventListener('change', function() {
     if(globalData) filterAndRenderDaily();
 });
 
-// ปุ่ม Generate
 document.getElementById('btnGenerate').addEventListener('click', function() {
     const year = document.getElementById('year').value;
     const target = document.getElementById('target').value;
@@ -298,9 +289,10 @@ document.getElementById('btnGenerate').addEventListener('click', function() {
                 globalData = res.data;
                 document.getElementById('kpiSection').style.display = 'flex';
                 document.getElementById('chartSection').style.display = 'block';
-                document.getElementById('btnExport').style.display = 'inline-block'; // แสดงปุ่ม Export
+                document.getElementById('btnExport').style.display = 'inline-block';
 
                 document.getElementById('kpiTarget').innerText = `${Number(res.data.summary.target_year).toLocaleString()} Ton`;
+                //document.getElementById('kpiTarget').innerText = `${Number(res.data.summary.target_ytd).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Ton`;
                 document.getElementById('kpiActual').innerText = `${Number(res.data.summary.actual_ytd).toLocaleString()} Ton`;
                 
                 const varVal = Number(res.data.summary.variance_ytd);
@@ -322,17 +314,12 @@ document.getElementById('btnGenerate').addEventListener('click', function() {
         });
 });
 
-// ==========================================
-// ฟังก์ชัน Export Excel
-// ==========================================
 document.getElementById('btnExport').addEventListener('click', function() {
     const isDaily = document.getElementById('btnDaily').classList.contains('active');
     let tableId = isDaily ? 'dailyDataTable' : 'monthlyDataTable';
     let fileName = isDaily ? 'Daily_Report' : 'Monthly_Report';
     
     const year = document.getElementById('year').value;
-    const target = document.getElementById('target').value;
-    
     if (isDaily) {
         const month = document.getElementById('selectMonth').options[document.getElementById('selectMonth').selectedIndex].text;
         fileName += `_${month}_${year}`;
@@ -340,13 +327,8 @@ document.getElementById('btnExport').addEventListener('click', function() {
         fileName += `_${year}`;
     }
 
-    // ดึงตาราง HTML ที่แสดงอยู่
     const table = document.getElementById(tableId);
-
-    // ใช้ SheetJS แปลงตาราง HTML เป็น Workbook
     const wb = XLSX.utils.table_to_book(table, { sheet: "Report", raw: true });
-
-    // ดาวน์โหลดไฟล์
     XLSX.writeFile(wb, `${fileName}.xlsx`);
 });
 
@@ -431,7 +413,7 @@ function renderDailyTable(dailyData, monthNum) {
         { name: 'Service Cut Sheet', key: 'srv_sheet' },
         { name: 'Reject from Customer', key: 'reject' },
         { name: 'Balance Packing Output', key: 'balance' },
-        { name: 'Variance Target &Packing Output', key: 'variance' }
+        { name: 'Variance Target & Packaing Output', key: 'variance' }
     ];
 
     if (showForward) {
@@ -456,7 +438,9 @@ function renderDailyTable(dailyData, monthNum) {
             tr += `<td class="${tdClass}">${displayVal}</td>`;
         });
         
-        let totalVal = sum(values);
+        // แสดงผลรวม Daily เป็นทศนิยม 2 ตำแหน่งตาม VB6
+        //let totalVal = Number(sum(values).toFixed(2));
+        let totalVal = Math.round(sum(values));
         let tdTotalClass = (row.key === 'variance' && totalVal < 0) ? 'negative' : '';
         tr += `<td class="${tdTotalClass}"><b>${formatValue(totalVal)}</b></td></tr>`;
         bodyHtml += tr;
@@ -480,7 +464,7 @@ function renderMonthlyChart(monthlyData) {
             datasets: [
                 { label: 'Target forward per month', data: targets, backgroundColor: '#3b82f6', order: 2, datalabels: { display: false } },
                 { label: 'Balance Packing Output', data: balances, type: 'line', borderColor: '#059669', backgroundColor: '#059669', borderWidth: 2, fill: false, tension: 0.3, order: 1, pointRadius: 4,
-                    datalabels: { display: true, align: 'top', anchor: 'end', offset: 5, backgroundColor: 'rgba(5, 150, 105, 1)', color: 'white', borderRadius: 4, font: { size: 10, weight: 'bold' }, formatter: function(value) { return value.toFixed(2); }, display: function(context) { return context.dataset.data[context.dataIndex] > 0; } }
+                    datalabels: { display: true, align: 'top', anchor: 'end', offset: 5, backgroundColor: 'rgba(5, 150, 105, 1)', color: 'white', borderRadius: 4, font: { size: 10, weight: 'bold' }, formatter: function(value) { return Math.round(value); }, display: function(context) { return context.dataset.data[context.dataIndex] > 0; } }
                 }
             ]
         },
@@ -516,20 +500,20 @@ function renderMonthlyTable(monthlyData) {
     headerRow1 += '<th>TOTAL</th></tr>';
 
     let headerRow2 = `<tr><td style="background-color: #5b7db1; color: white; text-align: center; font-weight: bold;">WORK DAY</td>`;
-    let totalWorkDay = 0;
+    let totalWorkDay = globalData.summary.workday_year;
     monthlyData.forEach(m => {
         headerRow2 += `<td style="background-color: #5b7db1; color: white; text-align: center; font-weight: bold;">${m.workday}</td>`;
-        totalWorkDay += m.workday;
     });
     headerRow2 += `<td style="background-color: #5b7db1; color: white; text-align: center; font-weight: bold;">${totalWorkDay}</td></tr>`;
 
     thead.innerHTML = headerRow1 + headerRow2;
 
     const formatValue = (val) => {
-        if (val === 0 || val === 0.00 || val === undefined || val === null) return '';
-        return Number(val).toFixed(2);
+        if (val === undefined || val === null) return '';
+        const rounded = Math.round(Number(val));
+        if (rounded === 0) return '';
+        return rounded.toString();
     };
-    const sum = (arr) => arr.reduce((a, b) => a + b, 0);
 
     let rowData = [
         { name: 'Target forward per month', key: 'target', showZero: true },
@@ -543,7 +527,7 @@ function renderMonthlyTable(monthlyData) {
         { name: 'Service Cut Sheet', key: 'srv_sheet' },
         { name: 'Reject from Customer', key: 'reject' },
         { name: 'Balance Packing Output', key: 'balance' },
-        { name: 'Variance Target &Packing Output', key: 'variance' },
+        { name: 'Variance Target & Packaing Output', key: 'variance' },
         { name: 'Onhand Dead Stock', key: 'onhand_ds', showZero: true }
     ];
 
@@ -564,9 +548,17 @@ function renderMonthlyTable(monthlyData) {
             let displayVal = (val === 0 && row.showZero !== true) ? '' : formatValue(val);
             tr += `<td class="${tdClass}">${displayVal}</td>`;
         });
+
+        // ยอดรวม Target ทั้งปีให้ยึดตาม target_year ของ VB6 เสมอ
+        if (row.key === 'target') {
+            total = Number(globalData.summary.target_year);
+        } else if (row.key === 'variance') {
+            const totalBalance = monthlyData.reduce((acc, m) => acc + Number(m.balance || 0), 0);
+            total = totalBalance - Number(globalData.summary.target_year);
+        }
         
         let tdTotalClass = (row.key === 'variance' && total < 0) ? 'negative' : '';
-        if(row.key === 'onhand_ds') {
+        if(row.key === 'onhand_ds' || row.key === 'forward_order') {
             tr += `<td>-</td></tr>`;
         } else {
             tr += `<td class="${tdTotalClass}"><b>${formatValue(total)}</b></td></tr>`;
