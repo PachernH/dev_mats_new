@@ -577,10 +577,10 @@ $is_old_record = !empty($job_no_param);
                 <div class="group-card">
                     <div class="row">
                         <div class="col-md-3">
-                            <label class="f-label">Customer Thickness Tolerance for Cold Mill process</label>
+                            <label class="f-label">Customer Thickness Tolerance for Cold Mill process (Min-Max)</label>
                             <div style="display:flex; gap:6px; margin-top: 4px;">
-                                <input type="text" id="cust_min_tolerance" class="f-input" placeholder="-Min" value="0.000" readonly />
-                                <input type="text" id="cust_max_tolerance" class="f-input" placeholder="+Max" value="0.000" readonly />
+                                <input type="text" id="cust_min_tolerance" class="f-input" placeholder="-Min" value="0.000" />
+                                <input type="text" id="cust_max_tolerance" class="f-input" placeholder="+Max" value="0.000" />
                             </div>
                         </div>
                         <div class="col-md-9">

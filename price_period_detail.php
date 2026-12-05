@@ -259,7 +259,7 @@ if ($record_exists) {
                             <div class="form-item" style="margin-bottom: 14px;">
                                 <label>Price Period (YYYYMM-DD)</label>
                                 <input type="text" class="form-control-minimal" id="txtCode" value="<?php echo $period; ?>" 
-                                       placeholder="202610-50" required oninput="this.value = this.value.toUpperCase()"/>
+                                       placeholder="" required oninput="this.value = this.value.toUpperCase()"/>
                             </div>
 
                             <div class="row" style="margin-bottom: 14px;">

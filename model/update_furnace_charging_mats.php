@@ -37,7 +37,13 @@ try {
             $totalCharge    = floatval($data_arr[15]);
             $totalDross     = floatval($data_arr[16]);
             $balanceFurnace = floatval($data_arr[17]);
-            $remark         = isset($data_arr[18]) ? trim($data_arr[18]) : '';
+            
+            // รับค่า remark แยกพารามิเตอร์ เพื่อรองรับตัวอักษรพิเศษรวมถึง *
+            if (isset($_POST['remark'])) {
+                $remark = trim($_POST['remark']);
+            } else {
+                $remark = isset($data_arr[18]) ? trim($data_arr[18]) : '';
+            }
             
             $user_id        = isset($_SESSION['ID']) ? $_SESSION['ID'] : (isset($_SESSION['id']) ? $_SESSION['id'] : 'SYSTEM');
             $update_date    = date('Y-m-d H:i:s');
@@ -151,7 +157,7 @@ try {
                 }
             }
 
-            // STEP 3: UPDATE ข้อมูลตารางหลัก FRNCPRCS1 และ CHRGTRNS1 (รวม SECONDARY_SMELT)
+            // STEP 3: UPDATE ข้อมูลตารางหลัก FRNCPRCS1 และ CHRGTRNS1
             $sql_frnc = "UPDATE FRNCPRCS1 SET 
                             PRIMARY_SMELT   = :primarySmelt,
                             SECONDARY_SMELT = :secondaySmelt,
@@ -227,7 +233,7 @@ try {
                 ':remark'        => $remark,
                 ':user_id'       => $user_id,
                 ':update_date'   => $update_date,
-                ':batchNo'        => $batchNo
+                ':batchNo'       => $batchNo
             ]);
 
             $conn->commit();

@@ -110,7 +110,7 @@ if(!empty($bno)){
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label>Material</label>
-                                    <select class="form-control" id="material_name" onchange="handleMaterialChange()">
+                                    <select class="form-control" id="material_name" onchange="handleMaterialChange(false)">
                                         <option value=""></option>
                                         <?php
                                             $sql = "SELECT BOI_PROJECT FROM BOIPRJCT1 
@@ -521,6 +521,10 @@ function confirmIngotSelection() {
 
 function setSmeltCountry(elementId, countryName) {
     var $select = $("#" + elementId);
+    if (!countryName) {
+        $select.val("");
+        return;
+    }
     $select.find("option").each(function() {
         if ($(this).val().toUpperCase() === countryName.toUpperCase()) {
             $select.val($(this).val());
@@ -551,7 +555,8 @@ function calculateBalance() {
     $("#balance_furnace").val(balance.toFixed(2));
 }
 
-function handleMaterialChange() {
+// เพิ่ม isInitialLoad เพื่อไม่ให้รีเซ็ตค่าเดิมจาก DB ตอนโหลดหน้าครั้งแรก
+function handleMaterialChange(isInitialLoad) {
     var selectedMaterial = $("#material_name").val();
     var remainField  = document.getElementById("remain_form");
     var remeltField  = document.getElementById("charge_remelt");
@@ -563,7 +568,14 @@ function handleMaterialChange() {
     
     var allFields = [remainField, remeltField, castingField, otherField, wireField, recycleField, alloyField];
     function enableFields(fields) { fields.forEach(function(f) { f.readOnly = false; }); }
-    function setReadOnlyFields(fields) { fields.forEach(function(f) { f.readOnly = true; f.value = "0"; }); }
+    function setReadOnlyFields(fields) { 
+        fields.forEach(function(f) { 
+            f.readOnly = true; 
+            if (!isInitialLoad) {
+                f.value = "0"; 
+            }
+        }); 
+    }
 
     enableFields(allFields);
     if (selectedMaterial === "BOI-MAT1" || selectedMaterial === "NONE-BOI") {
@@ -572,7 +584,10 @@ function handleMaterialChange() {
         enableFields([remeltField, wireField, alloyField]);
         setReadOnlyFields([remainField, castingField, otherField, recycleField]);
     }
-    calculateTotal();
+    
+    if (!isInitialLoad) {
+        calculateTotal();
+    }
 }
 
 function update_code(){
@@ -602,12 +617,13 @@ function update_code(){
     
     if(batchNo == ""){ alert("ไม่พบรหัส Batch No"); return; }
     
+    // แยก remark ออกไปส่งเป็นฟิลด์แยก เพื่อป้องกันปัญหาหากพิมพ์เครื่องหมาย * ในหมายเหตุ
     var data_string = batchNo + "*" + chargingDate + "*" + furnaceNo + "*" + material + "*" + 
                       alloy + "*" + primarySmelt + "*" + secondaySmelt + "*" +
                       remainForm + "*" + chargeIngot + "*" + chargeRemelt + "*" + 
                       chargeCasting + "*" + chargeOther + "*" + chargeWire + "*" + 
                       chargeRecycle + "*" + chargeAlloy + "*" + totalCharge + "*" + 
-                      totalDross + "*" + balanceFurnace + "*" + remark;
+                      totalDross + "*" + balanceFurnace;
     
     var btnUpdate = $("#btn_update_code");
     btnUpdate.prop("disabled", true).text("⏳ Updating...");
@@ -617,6 +633,7 @@ function update_code(){
         type: "POST",
         data: { 
             data_tag1: data_string,
+            remark: remark,
             ingot_items: ingotItems
         },
         dataType: "json",
@@ -637,7 +654,7 @@ function update_code(){
 }
 
 $(document).ready(function(){
-    handleMaterialChange();
+    handleMaterialChange(true);
     if(preSelectedIngotIds.length > 0){
         $("#selected_ingot_count_text").text("Selected " + preSelectedIngotIds.length + " packing items from WIP");
     }

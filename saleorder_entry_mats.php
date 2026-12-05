@@ -1314,7 +1314,9 @@ function on_change_lme() {
         dataType: 'json',
         success: function(res) {
             if (res.success) {
+
                 document.getElementById("h_orderlme").value = parseFloat(res.order_lme || 0).toFixed(2);
+                
                 document.getElementById("h_stdv").value = parseFloat(res.stdev || 0).toFixed(2);
                 document.getElementById("h_factor").value = parseFloat(res.factor || 0).toFixed(2);
                 document.getElementById("h_stdxfactor").value = parseFloat(res.stdx_factor || 0).toFixed(2);

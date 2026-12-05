@@ -517,7 +517,9 @@ include 'include/'.$folder_func.'/navigation.php';
                                         // ดึงค่า LINE_PROCESS ของแถวข้อมูลปัจจุบันและแปลงเป็นตัวพิมพ์ใหญ่เพื่อตรวจสอบ
                                         $row_line_process = isset($row['LINE_PROCESS']) ? strtoupper(trim($row['LINE_PROCESS'])) : '';
                                         $is_valid_edit_line = in_array($row_line_process, ['1', '2', 'M']);
-                                        $is_operator_or_staff = (strtoupper($position) == 'OPERATOR' || strtoupper($position) == 'STAFF');
+                                        
+                                        //$is_operator_or_staff = (strtoupper($position) == 'OPERATOR' || strtoupper($position) == 'STAFF');
+                                        $is_operator_or_staff = true;
 
                                         echo "<tr>";
                                         echo "<td align='center'><button type='button' class='btn-badge-clickable' onclick=\"show_detail_batch('" . addslashes($row['BATCH_NO']) . "')\">".$safe_batch_no."</button></td>";
@@ -530,11 +532,11 @@ include 'include/'.$folder_func.'/navigation.php';
 
                                         // 1. คอลัมน์ Status
                                         if ($chk_coil) {
-                                            if ($is_operator_or_staff) {
-                                                echo "<td align='center'><button type='button' class='btn btn-action-del' disabled title=\"Cannot be used because don't have permission.\">Used</button></td>";
-                                            } else {
+                                           //f ($is_operator_or_staff) {
+                                           //     echo "<td align='center'><button type='button' class='btn btn-action-del' disabled title=\"Cannot be used because don't have permission.\">Used</button></td>";
+                                           // } else {
                                                 echo "<td align='center'><button type='button' class='btn btn-success btn-sm' style='width:100%; font-weight:600; border-radius:6px;' onclick=\"use_document('" . addslashes($row['BATCH_NO']) . "')\">Used</button></td>";
-                                            }
+                                           // }
                                         } else {
                                             echo "<td align='center'><span class='badge-status status-processing'>In progress.</span></td>";
                                         }
@@ -591,7 +593,7 @@ $("#user_table").DataTable({
 
 function use_document(ref) {
     var data_fun = document.getElementById("func").value;
-    window.location.assign('coil_production_mats.php?func=' + encodeURIComponent(data_fun) + '&bno=' + encodeURIComponent(ref));
+    window.location.assign('coil_production_readonly_mats.php?func=' + encodeURIComponent(data_fun) + '&bno=' + encodeURIComponent(ref));
 }
 
 function edit_document(ref) {

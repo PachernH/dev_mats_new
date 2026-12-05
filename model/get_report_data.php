@@ -5,7 +5,7 @@ header("Access-Control-Allow-Origin: *");
 header("Content-Type: application/json; charset=utf-8");
 ini_set('display_errors', 0); 
 
-require_once '../dbcon_mats.php';
+require_once '../dbcon_mats-new.php';
 
 try {
     $year = isset($_GET['year']) ? (int)$_GET['year'] : (int)date('Y');

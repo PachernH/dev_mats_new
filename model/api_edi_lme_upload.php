@@ -67,26 +67,18 @@ function db_execute($db, $sql, $params = []) {
     return false;
 }
 
-// ดาวน์โหลดไฟล์ตัวอย่างหัวคอลัมน์มาตรฐาน (13 คอลัมน์)
+// ดาวน์โหลดไฟล์ตัวอย่างหัวคอลัมน์มาตรฐาน
 if (isset($_GET['action']) && $_GET['action'] === 'template') {
     header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename="LME3Month_Cash_Template.csv"');
+    header('Content-Disposition: attachment; filename="LME_Upload_Template.csv"');
     $out = fopen('php://output', 'w');
-    fputcsv($out, [
-        'LMEDate', 'LME(Daily)', 'LME(WBP LME)', 'LME(WBP)', 'LME(Monthly)',
-        'STDEV', 'Factor', 'STDxFact', 'mjp',
-        'LME Cash(Daily)', 'LME Cash(WBP LME)', 'LME Cash(WBP)', 'LME Cash(Monthly)'
-    ]);
-    fputcsv($out, [
-        date('Y-m-d'), '2577.00', '2555.47', '3029.00', '2573.05',
-        '65.23', '7.25', '472.92', '228.00',
-        '2540.00', '2525.10', '2990.00', '2538.50'
-    ]);
+    fputcsv($out, ['LMEDate', 'LME(Daily)', 'LME(WBP LME)', 'LME(WBP)', 'LME(Monthly)', 'STDEV', 'Factor', 'STDxFact', 'mjp']);
+    fputcsv($out, [date('Y-m-d'), '2577.00', '2555.47', '3029.00', '2573.05', '65.23', '7.25', '472.92', '228.00']);
     fclose($out);
     exit();
 }
 
-// ดูข้อมูลล่าสุดใน LME3MNTH1
+// ดูข้อมูลล่าสุดใน LME3MNTH1 (ครบทั้ง 17 คอลัมน์)
 if (isset($_GET['action']) && $_GET['action'] === 'get_recent') {
     try {
         $recent = getRecentLmeRows($db);
@@ -276,11 +268,10 @@ function readCsvFile($filePath) {
 }
 
 // =========================================================================
-// จับคู่ชื่อหัวตาราง Excel -> ฟิลด์ในฐานข้อมูล (13 คอลัมน์, Case-Insensitive)
+// จับคู่ชื่อหัวตาราง Excel -> ฟิลด์มาตรฐานกลาง (Case-Insensitive, ไม่สนตำแหน่ง)
 // =========================================================================
 function normalizeHeaderKey($text) {
     $s = strtolower(trim((string)$text));
-    // ยุบช่องว่างหลายช่องให้เหลือ 1 ช่อง และตัดช่องว่างหน้าวงเล็บเปิด เช่น "lme cash (daily)" -> "lme cash(daily)"
     $s = preg_replace('/\s+/', ' ', $s);
     $s = str_replace(' (', '(', $s);
     return $s;
@@ -288,63 +279,57 @@ function normalizeHeaderKey($text) {
 
 function mapHeadersFromRows($allRows) {
     $aliasMap = [
-        // 1. LMEDate -> lme_date (LME_DATE)
+        // 1. LMEDate -> lme_date
         'lmedate'              => 'lme_date',
         'lme date'             => 'lme_date',
         'lme_date'             => 'lme_date',
 
-        // 2. LME(Daily) -> lme3m_daily (LME3M_DAILY)
-        'lme(daily)'           => 'lme3m_daily',
-        'lme3m_daily'          => 'lme3m_daily',
+        // 2. LME(Daily) -> daily
+        'lme(daily)'           => 'daily',
+        'lme cash(daily)'      => 'daily',
+        'lme3m_daily'          => 'daily',
+        'lmecash_daily'        => 'daily',
 
-        // 3. LME(WBP LME) -> lme3m_wbplme (LME3M_WBPLME)
-        'lme(wbp lme)'         => 'lme3m_wbplme',
-        'lme(wbplme)'          => 'lme3m_wbplme',
-        'lme3m_wbplme'         => 'lme3m_wbplme',
+        // 3. LME(WBP LME) -> wbplme
+        'lme(wbp lme)'         => 'wbplme',
+        'lme(wbplme)'          => 'wbplme',
+        'lme cash(wbp lme)'    => 'wbplme',
+        'lme3m_wbplme'         => 'wbplme',
+        'lmecash_wbplme'       => 'wbplme',
 
-        // 4. LME(WBP) -> lme3m_wbp (LME3M_WBP)
-        'lme(wbp)'             => 'lme3m_wbp',
-        'lme3m_wbp'            => 'lme3m_wbp',
+        // 4. LME(WBP) -> wbp
+        'lme(wbp)'             => 'wbp',
+        'lme cash(wbp)'        => 'wbp',
+        'lme3m_wbp'            => 'wbp',
+        'lmecash_wbp'          => 'wbp',
 
-        // 5. LME(Monthly) -> lme3m_monthly (LME3M_MONTHLY)
-        'lme(monthly)'         => 'lme3m_monthly',
-        'lme3m_monthly'        => 'lme3m_monthly',
+        // 5. LME(Monthly) -> monthly
+        'lme(monthly)'         => 'monthly',
+        'lme cash(monthly)'    => 'monthly',
+        'lme3m_monthly'        => 'monthly',
+        'lmecash_monthly'      => 'monthly',
 
-        // 6. STDEV -> stdev (STDEV)
+        // 6. STDEV -> stdev
         'stdev'                => 'stdev',
+        'lme3m_stdev'          => 'stdev',
+        'lmecash_stdev'        => 'stdev',
 
-        // 7. Factor -> factor (FACTOR)
+        // 7. Factor -> factor
         'factor'               => 'factor',
+        'lme3m_factor'         => 'factor',
+        'lmecash_factor'       => 'factor',
 
-        // 8. STDxFact -> stdxfactor (STDXFACTOR)
+        // 8. STDxFact -> stdxfactor
         'stdxfact'             => 'stdxfactor',
         'stdxfactor'           => 'stdxfactor',
         'std x fact'           => 'stdxfactor',
+        'lme3m_stdxfactor'     => 'stdxfactor',
+        'lmecash_stdxfactor'   => 'stdxfactor',
 
-        // 9. mjp -> mjp (MJP)
+        // 9. mjp -> mjp
         'mjp'                  => 'mjp',
-
-        // 10. LME Cash(Daily) -> lmecash_daily (LMECASH_DAILY)
-        'lme cash(daily)'      => 'lmecash_daily',
-        'lmecash(daily)'       => 'lmecash_daily',
-        'lmecash_daily'        => 'lmecash_daily',
-
-        // 11. LME Cash(WBP LME) -> lmecash_wbplme (LMECASH_WBPLME)
-        'lme cash(wbp lme)'    => 'lmecash_wbplme',
-        'lme cash(wbplme)'     => 'lmecash_wbplme',
-        'lmecash(wbp lme)'     => 'lmecash_wbplme',
-        'lmecash(wbplme)'      => 'lmecash_wbplme',
-        'lmecash_wbplme'       => 'lmecash_wbplme',
-
-        // 12. LME Cash(WBP) -> lmecash_wbp (LMECASH_WBP)
-        'lme cash(wbp)'        => 'lmecash_wbp',
-        'lmecash(wbp)'         => 'lmecash_wbp',
-        'lmecash_wbp'          => 'lmecash_wbp',
-
-        // 13. LME Cash(Monthly) -> lmecash_monthly (LMECASH_MONTHLY)
-        'lme cash(monthly)'    => 'lmecash_monthly',
-        'lmecash(monthly)'     => 'lmecash_monthly',
-        'lmecash_monthly'      => 'lmecash_monthly'
+        'lme3m_mjp'            => 'mjp',
+        'lmecash_mjp'          => 'mjp'
     ];
 
     $bestHeaderRowNum = null;
@@ -444,24 +429,21 @@ function parseLmeNumber($val, &$isValid) {
     return round((float)$str, 2);
 }
 
-function validateLmeRows($db, $rawRows, $missingColsWarning = '') {
+function validateLmeRows($db, $rawRows, $uploadType = 'LME3M', $missingColsWarning = '') {
     $validated = [];
     $seenDates = [];
     $summary = ['total' => 0, 'valid' => 0, 'duplicate' => 0, 'error' => 0];
+    $prefix = ($uploadType === 'LMECASH') ? 'LMECASH' : 'LME3M';
 
     $numFields = [
-        'lme3m_daily'     => 'LME3M_DAILY',
-        'lme3m_wbplme'    => 'LME3M_WBPLME',
-        'lme3m_wbp'       => 'LME3M_WBP',
-        'lme3m_monthly'   => 'LME3M_MONTHLY',
-        'stdev'           => 'STDEV',
-        'factor'          => 'FACTOR',
-        'stdxfactor'      => 'STDXFACTOR',
-        'mjp'             => 'MJP',
-        'lmecash_daily'   => 'LMECASH_DAILY',
-        'lmecash_wbplme'  => 'LMECASH_WBPLME',
-        'lmecash_wbp'     => 'LMECASH_WBP',
-        'lmecash_monthly' => 'LMECASH_MONTHLY'
+        'daily'      => "{$prefix}_DAILY",
+        'wbplme'     => "{$prefix}_WBPLME",
+        'wbp'        => "{$prefix}_WBP",
+        'monthly'    => "{$prefix}_MONTHLY",
+        'stdev'      => "{$prefix}_STDEV",
+        'factor'     => "{$prefix}_FACTOR",
+        'stdxfactor' => "{$prefix}_STDXFACTOR",
+        'mjp'        => "{$prefix}_MJP"
     ];
 
     $allDates = [];
@@ -477,7 +459,8 @@ function validateLmeRows($db, $rawRows, $missingColsWarning = '') {
     if (!empty($uniqueDates)) {
         foreach (array_chunk($uniqueDates, 200) as $chunk) {
             $placeholders = implode(',', array_fill(0, count($chunk), '?'));
-            $sql = "SELECT CONVERT(varchar(10), LME_DATE, 120) AS LME_DATE_STR, LME3M_DAILY, LMECASH_DAILY, MJP 
+            $sql = "SELECT CONVERT(varchar(10), LME_DATE, 120) AS LME_DATE_STR, 
+                           {$prefix}_DAILY AS OLD_DAILY, {$prefix}_MJP AS OLD_MJP 
                     FROM LME3MNTH1 
                     WHERE CONVERT(varchar(10), LME_DATE, 120) IN ({$placeholders})";
             $foundRows = db_fetch_all($db, $sql, $chunk);
@@ -530,10 +513,9 @@ function validateLmeRows($db, $rawRows, $missingColsWarning = '') {
         if (!$hasError && $normDate !== null && isset($existingMap[$normDate])) {
             $isDuplicateDb = true;
             $existing = $existingMap[$normDate];
-            $oldDaily = number_format((float)($existing['LME3M_DAILY'] ?? 0), 2);
-            $oldCash  = number_format((float)($existing['LMECASH_DAILY'] ?? 0), 2);
-            $oldMjp   = number_format((float)($existing['MJP'] ?? 0), 2);
-            $messages[] = "พบข้อมูลเดิม (3M Daily: {$oldDaily}, Cash Daily: {$oldCash}, MJP: {$oldMjp})";
+            $oldDaily = number_format((float)($existing['OLD_DAILY'] ?? 0), 2);
+            $oldMjp   = number_format((float)($existing['OLD_MJP'] ?? 0), 2);
+            $messages[] = "มีวันที่เดิมในระบบ ({$prefix} Daily: {$oldDaily}, MJP: {$oldMjp})";
         }
 
         if ($missingColsWarning !== '') {
@@ -564,8 +546,9 @@ function getRecentLmeRows($db) {
         $db,
         "SELECT TOP 50 CONVERT(varchar(10), LME_DATE, 120) AS LME_DATE, 
                 LME3M_DAILY, LME3M_WBPLME, LME3M_WBP, LME3M_MONTHLY, 
-                STDEV, FACTOR, STDXFACTOR, MJP,
-                LMECASH_DAILY, LMECASH_WBPLME, LMECASH_WBP, LMECASH_MONTHLY
+                LME3M_STDEV, LME3M_FACTOR, LME3M_STDXFACTOR, LME3M_MJP,
+                LMECASH_DAILY, LMECASH_WBPLME, LMECASH_WBP, LMECASH_MONTHLY,
+                LMECASH_STDEV, LMECASH_FACTOR, LMECASH_STDXFACTOR, LMECASH_MJP
          FROM LME3MNTH1 
          ORDER BY LME_DATE DESC"
     );
@@ -577,6 +560,10 @@ $jsonInput = (stripos($contentType, 'application/json') !== false)
     : null;
 
 $action = $jsonInput['action'] ?? ($_POST['action'] ?? '');
+$uploadType = strtoupper(trim($jsonInput['upload_type'] ?? ($_POST['upload_type'] ?? 'LME3M')));
+if ($uploadType !== 'LMECASH') {
+    $uploadType = 'LME3M';
+}
 
 try {
     // 1. อ่านไฟล์ Excel (.xlsx) หรือ CSV
@@ -607,19 +594,15 @@ try {
         $labels = $mapping['labels'];
 
         $expectedFields = [
-            'lme_date'        => 'LMEDate',
-            'lme3m_daily'     => 'LME(Daily)',
-            'lme3m_wbplme'    => 'LME(WBP LME)',
-            'lme3m_wbp'       => 'LME(WBP)',
-            'lme3m_monthly'   => 'LME(Monthly)',
-            'stdev'           => 'STDEV',
-            'factor'          => 'Factor',
-            'stdxfactor'      => 'STDxFact',
-            'mjp'             => 'mjp',
-            'lmecash_daily'   => 'LME Cash(Daily)',
-            'lmecash_wbplme'  => 'LME Cash(WBP LME)',
-            'lmecash_wbp'     => 'LME Cash(WBP)',
-            'lmecash_monthly' => 'LME Cash(Monthly)'
+            'lme_date'   => 'LMEDate',
+            'daily'      => 'LME(Daily)',
+            'wbplme'     => 'LME(WBP LME)',
+            'wbp'        => 'LME(WBP)',
+            'monthly'    => 'LME(Monthly)',
+            'stdev'      => 'STDEV',
+            'factor'     => 'Factor',
+            'stdxfactor' => 'STDxFact',
+            'mjp'        => 'mjp'
         ];
 
         $missingCols = [];
@@ -643,21 +626,17 @@ try {
             if (trim((string)$rawDate) === '') continue;
 
             $rawRows[] = [
-                'row_num'         => $rNum,
-                'lme_date'        => $rawDate,
-                'lme3m_daily'     => isset($colMap['lme3m_daily'])     ? ($cols[$colMap['lme3m_daily']]     ?? '0.00') : '0.00',
-                'lme3m_wbplme'    => isset($colMap['lme3m_wbplme'])    ? ($cols[$colMap['lme3m_wbplme']]    ?? '0.00') : '0.00',
-                'lme3m_wbp'       => isset($colMap['lme3m_wbp'])       ? ($cols[$colMap['lme3m_wbp']]       ?? '0.00') : '0.00',
-                'lme3m_monthly'   => isset($colMap['lme3m_monthly'])   ? ($cols[$colMap['lme3m_monthly']]   ?? '0.00') : '0.00',
-                'stdev'           => isset($colMap['stdev'])           ? ($cols[$colMap['stdev']]           ?? '0.00') : '0.00',
-                'factor'          => isset($colMap['factor'])          ? ($cols[$colMap['factor']]          ?? '0.00') : '0.00',
-                'stdxfactor'      => isset($colMap['stdxfactor'])      ? ($cols[$colMap['stdxfactor']]      ?? '0.00') : '0.00',
-                'mjp'             => isset($colMap['mjp'])             ? ($cols[$colMap['mjp']]             ?? '0.00') : '0.00',
-                'lmecash_daily'   => isset($colMap['lmecash_daily'])   ? ($cols[$colMap['lmecash_daily']]   ?? '0.00') : '0.00',
-                'lmecash_wbplme'  => isset($colMap['lmecash_wbplme'])  ? ($cols[$colMap['lmecash_wbplme']]  ?? '0.00') : '0.00',
-                'lmecash_wbp'     => isset($colMap['lmecash_wbp'])     ? ($cols[$colMap['lmecash_wbp']]     ?? '0.00') : '0.00',
-                'lmecash_monthly' => isset($colMap['lmecash_monthly']) ? ($cols[$colMap['lmecash_monthly']] ?? '0.00') : '0.00',
-                'edited'          => false
+                'row_num'    => $rNum,
+                'lme_date'   => $rawDate,
+                'daily'      => isset($colMap['daily'])      ? ($cols[$colMap['daily']]      ?? '0.00') : '0.00',
+                'wbplme'     => isset($colMap['wbplme'])     ? ($cols[$colMap['wbplme']]     ?? '0.00') : '0.00',
+                'wbp'        => isset($colMap['wbp'])        ? ($cols[$colMap['wbp']]        ?? '0.00') : '0.00',
+                'monthly'    => isset($colMap['monthly'])    ? ($cols[$colMap['monthly']]    ?? '0.00') : '0.00',
+                'stdev'      => isset($colMap['stdev'])      ? ($cols[$colMap['stdev']]      ?? '0.00') : '0.00',
+                'factor'     => isset($colMap['factor'])     ? ($cols[$colMap['factor']]     ?? '0.00') : '0.00',
+                'stdxfactor' => isset($colMap['stdxfactor']) ? ($cols[$colMap['stdxfactor']] ?? '0.00') : '0.00',
+                'mjp'        => isset($colMap['mjp'])        ? ($cols[$colMap['mjp']]        ?? '0.00') : '0.00',
+                'edited'     => false
             ];
         }
 
@@ -665,7 +644,7 @@ try {
             throw new Exception('ไม่พบแถวข้อมูลใต้หัวตารางในไฟล์');
         }
 
-        $result = validateLmeRows($db, $rawRows, $missingWarning);
+        $result = validateLmeRows($db, $rawRows, $uploadType, $missingWarning);
         $fileTotalRows = $result['summary']['total'];
         $fileTotalDup  = $result['summary']['duplicate'];
 
@@ -707,7 +686,8 @@ try {
         foreach ($labels as $k => $lbl) {
             $matchedList[] = htmlspecialchars($lbl, ENT_QUOTES, 'UTF-8');
         }
-        $headerInfo = "✓ พบหัวตารางที่แถว Excel #{$headerRowNum} | จับคู่คอลัมน์สำเร็จ (" . count($labels) . "/13): " . implode(', ', $matchedList);
+        $targetGroup = ($uploadType === 'LMECASH') ? 'LMECASH_*' : 'LME3M_*';
+        $headerInfo = "✓ โหมดนำเข้า: <b>{$uploadType}</b> (ลงคอลัมน์กลุ่ม <b>{$targetGroup}</b>) | พบหัวตารางแถว Excel #{$headerRowNum} | จับคู่สำเร็จ (" . count($labels) . "/9): " . implode(', ', $matchedList);
 
         echo json_encode([
             'success'     => true,
@@ -721,7 +701,7 @@ try {
     // 2. ตรวจสอบข้อมูลซ้ำหลังจาก User แก้ไขในตาราง
     if ($action === 'revalidate') {
         $rows = $jsonInput['rows'] ?? [];
-        $result = validateLmeRows($db, $rows);
+        $result = validateLmeRows($db, $rows, $uploadType);
         echo json_encode([
             'success' => true,
             'rows'    => $result['rows'],
@@ -730,7 +710,7 @@ try {
         exit();
     }
 
-    // 3. บันทึกลงตาราง LME3MNTH1 ภายใต้ Transaction (INSERT / UPDATE ครบทั้ง 13 คอลัมน์)
+    // 3. บันทึกลงตาราง LME3MNTH1 แยกตามโหมด LME3M หรือ LMECASH (อ้างอิงวันที่ LME_DATE)
     if ($action === 'commit') {
         $rows = $jsonInput['rows'] ?? [];
         $overwriteDup = !empty($jsonInput['overwrite_dup']);
@@ -739,11 +719,12 @@ try {
             throw new Exception('ไม่มีรายการข้อมูลสำหรับบันทึก');
         }
 
-        $check = validateLmeRows($db, $rows);
+        $check = validateLmeRows($db, $rows, $uploadType);
         if ($check['summary']['error'] > 0) {
             throw new Exception('พบข้อมูลที่ไม่ถูกต้องจำนวน ' . $check['summary']['error'] . ' รายการ กรุณาแก้ไขก่อนบันทึก');
         }
 
+        $prefix = ($uploadType === 'LMECASH') ? 'LMECASH' : 'LME3M';
         $inserted = 0;
         $updated  = 0;
         $skipped  = 0;
@@ -751,20 +732,16 @@ try {
         db_begin($db);
         try {
             foreach ($check['rows'] as $r) {
-                $lmeDate        = $r['lme_date'];
-                $lmeDateTime    = $lmeDate . ' 00:00:00';
-                $lme3mDaily     = round((float)$r['lme3m_daily'], 2);
-                $lme3mWbplme    = round((float)$r['lme3m_wbplme'], 2);
-                $lme3mWbp       = round((float)$r['lme3m_wbp'], 2);
-                $lme3mMonthly   = round((float)$r['lme3m_monthly'], 2);
-                $stdev          = round((float)$r['stdev'], 2);
-                $factor         = round((float)$r['factor'], 2);
-                $stdxfactor     = round((float)$r['stdxfactor'], 2);
-                $mjp            = round((float)$r['mjp'], 2);
-                $lmecashDaily   = round((float)$r['lmecash_daily'], 2);
-                $lmecashWbplme  = round((float)$r['lmecash_wbplme'], 2);
-                $lmecashWbp     = round((float)$r['lmecash_wbp'], 2);
-                $lmecashMonthly = round((float)$r['lmecash_monthly'], 2);
+                $lmeDate     = $r['lme_date'];
+                $lmeDateTime = $lmeDate . ' 00:00:00';
+                $vDaily      = round((float)$r['daily'], 2);
+                $vWbplme     = round((float)$r['wbplme'], 2);
+                $vWbp        = round((float)$r['wbp'], 2);
+                $vMonthly    = round((float)$r['monthly'], 2);
+                $vStdev      = round((float)$r['stdev'], 2);
+                $vFactor     = round((float)$r['factor'], 2);
+                $vStdxFactor = round((float)$r['stdxfactor'], 2);
+                $vMjp        = round((float)$r['mjp'], 2);
 
                 $existing = db_fetch_one(
                     $db,
@@ -774,15 +751,14 @@ try {
 
                 if ($existing) {
                     if ($overwriteDup) {
+                        // อัปเดตเฉพาะกลุ่มคอลัมน์ที่เลือก (LME3M_* หรือ LMECASH_*) โดยไม่แตะข้อมูลอีกกลุ่ม
                         $sqlUpdate = "UPDATE LME3MNTH1 SET 
-                                        LME3M_DAILY = ?, LME3M_WBPLME = ?, LME3M_WBP = ?, LME3M_MONTHLY = ?, 
-                                        STDEV = ?, FACTOR = ?, STDXFACTOR = ?, MJP = ?,
-                                        LMECASH_DAILY = ?, LMECASH_WBPLME = ?, LMECASH_WBP = ?, LMECASH_MONTHLY = ?
+                                        {$prefix}_DAILY = ?, {$prefix}_WBPLME = ?, {$prefix}_WBP = ?, {$prefix}_MONTHLY = ?, 
+                                        {$prefix}_STDEV = ?, {$prefix}_FACTOR = ?, {$prefix}_STDXFACTOR = ?, {$prefix}_MJP = ?
                                       WHERE CONVERT(varchar(10), LME_DATE, 120) = ?";
                         db_execute($db, $sqlUpdate, [
-                            $lme3mDaily, $lme3mWbplme, $lme3mWbp, $lme3mMonthly,
-                            $stdev, $factor, $stdxfactor, $mjp,
-                            $lmecashDaily, $lmecashWbplme, $lmecashWbp, $lmecashMonthly,
+                            $vDaily, $vWbplme, $vWbp, $vMonthly,
+                            $vStdev, $vFactor, $vStdxFactor, $vMjp,
                             $lmeDate
                         ]);
                         $updated++;
@@ -790,15 +766,29 @@ try {
                         $skipped++;
                     }
                 } else {
-                    $sqlInsert = "INSERT INTO LME3MNTH1 (
-                                    LME_DATE, LME3M_DAILY, LME3M_WBPLME, LME3M_WBP, LME3M_MONTHLY, 
-                                    STDEV, FACTOR, STDXFACTOR, MJP,
-                                    LMECASH_DAILY, LMECASH_WBPLME, LMECASH_WBP, LMECASH_MONTHLY
-                                  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                    // วันที่ใหม่: บันทึกกลุ่มที่เลือก ส่วนอีกกลุ่มเป็น 0 ตาม Default ของตาราง
+                    if ($uploadType === 'LMECASH') {
+                        $sqlInsert = "INSERT INTO LME3MNTH1 (
+                                        LME_DATE,
+                                        LME3M_DAILY, LME3M_WBPLME, LME3M_WBP, LME3M_MONTHLY,
+                                        LME3M_STDEV, LME3M_FACTOR, LME3M_STDXFACTOR, LME3M_MJP,
+                                        LMECASH_DAILY, LMECASH_WBPLME, LMECASH_WBP, LMECASH_MONTHLY,
+                                        LMECASH_STDEV, LMECASH_FACTOR, LMECASH_STDXFACTOR, LMECASH_MJP
+                                      ) VALUES (?, 0, 0, 0, 0, 0, 0, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?)";
+                    } else {
+                        $sqlInsert = "INSERT INTO LME3MNTH1 (
+                                        LME_DATE,
+                                        LME3M_DAILY, LME3M_WBPLME, LME3M_WBP, LME3M_MONTHLY,
+                                        LME3M_STDEV, LME3M_FACTOR, LME3M_STDXFACTOR, LME3M_MJP,
+                                        LMECASH_DAILY, LMECASH_WBPLME, LMECASH_WBP, LMECASH_MONTHLY,
+                                        LMECASH_STDEV, LMECASH_FACTOR, LMECASH_STDXFACTOR, LMECASH_MJP
+                                      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, 0, 0, 0, 0)";
+                    }
+
                     db_execute($db, $sqlInsert, [
-                        $lmeDateTime, $lme3mDaily, $lme3mWbplme, $lme3mWbp, $lme3mMonthly,
-                        $stdev, $factor, $stdxfactor, $mjp,
-                        $lmecashDaily, $lmecashWbplme, $lmecashWbp, $lmecashMonthly
+                        $lmeDateTime,
+                        $vDaily, $vWbplme, $vWbp, $vMonthly,
+                        $vStdev, $vFactor, $vStdxFactor, $vMjp
                     ]);
                     $inserted++;
                 }
@@ -813,7 +803,7 @@ try {
         $recentRows = getRecentLmeRows($db);
         echo json_encode([
             'success'     => true,
-            'message'     => "บันทึกข้อมูลลงตาราง LME3MNTH1 สำเร็จ!\n• เพิ่มข้อมูลใหม่ (Insert): {$inserted} รายการ\n• อัปเดตข้อมูลเดิม (Update): {$updated} รายการ\n• ข้ามรายการซ้ำ (Skip): {$skipped} รายการ",
+            'message'     => "บันทึกข้อมูลโหมด [{$uploadType}] ลงตาราง LME3MNTH1 สำเร็จ!\n• เพิ่มวันที่ใหม่ (Insert): {$inserted} รายการ\n• อัปเดตกลุ่ม {$prefix}_* (Update): {$updated} รายการ\n• ข้ามรายการซ้ำ (Skip): {$skipped} รายการ",
             'recent_rows' => $recentRows
         ]);
         exit();

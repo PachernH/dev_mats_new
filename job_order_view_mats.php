@@ -509,7 +509,7 @@ $job_no_param = isset($_GET['jobno']) ? htmlspecialchars(trim($_GET['jobno']), E
             <div class="group-card">
                 <div class="row">
                     <div class="col-md-3">
-                        <span class="f-label">Customer Thickness Tolerance for Cold Mill process</span>
+                        <span class="f-label">Customer Thickness Tolerance for Cold Mill process (Min-Max)</span>
                         <div style="display:flex; gap:6px; margin-top: 4px;">
                             <div id="v_cust_min_tol" class="f-view-box" style="flex:1;">0.000</div>
                             <div id="v_cust_max_tol" class="f-view-box" style="flex:1;">0.000</div>

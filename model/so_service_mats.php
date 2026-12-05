@@ -288,20 +288,26 @@ function getLMERates($conn) {
             case 'B-WBP LME':      $order_lme = (float)$row['LME3M_WBPLME']; break;
             case 'W-WBP':          $order_lme = (float)$row['LME3M_WBP']; break;
             case 'M-MONTHLY':      $order_lme = (float)$row['LME3M_MONTHLY']; break;
+
             case 'D-DAILY CASH':   $order_lme = (float)$row['LMECASH_DAILY']; break;
             case 'B-WBP LME CASH': $order_lme = (float)$row['LMECASH_WBPLME']; break;
-            case 'W-WBP CASH':     $order_lme = (float)$row['LMECASH_WBP']; break;            
+            case 'W-WBP CASH':     $order_lme = (float)$row['LMECASH_WBP']; break;
             case 'M-MONTHLY CASH': $order_lme = (float)$row['LMECASH_MONTHLY']; break;
+
             case 'MJP':            break;
         }
+
+        // ตรวจสอบว่า $lme_type มีคำว่า CASH หรือไม่ (รองรับตัวพิมพ์เล็ก/ใหญ่ด้วย stripos)
+        $isCash = stripos($lme_type, 'CASH') !== false;
+        $prefix = $isCash ? 'LMECASH' : 'LME3M';
 
         echo json_encode([
             'success'     => true,
             'order_lme'   => $order_lme,
-            'mjp_price'   => (float)$row['MJP'],
-            'stdev'       => (float)$row['STDEV'],
-            'factor'      => (float)$row['FACTOR'],
-            'stdx_factor' => (float)$row['STDXFACTOR']
+            'mjp_price'   => (float)$row["{$prefix}_MJP"],
+            'stdev'       => (float)$row["{$prefix}_STDEV"],
+            'factor'      => (float)$row["{$prefix}_FACTOR"],
+            'stdx_factor' => (float)$row["{$prefix}_STDXFACTOR"]
         ]);
     } else {
         echo json_encode(['success' => false, 'message' => "LME data not found for date: {$lme_date}"]);

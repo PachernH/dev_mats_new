@@ -31,7 +31,7 @@ if (!$is_authorized) {
 <!doctype html>
 <html lang="th">
 <head>
-    <title>Meyer Aluminium - LME 3-Month & Cash Excel Upload (LME3MNTH1)</title>
+    <title>Meyer Aluminium - LME 3M & Cash Upload (LME3MNTH1)</title>
     <?php include 'include/header.php';?>
     <link href="assets-graph/styles.css" rel="stylesheet" />
     <style>
@@ -54,12 +54,24 @@ if (!$is_authorized) {
         .card-header-flex { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; }
         .card-title { font-size: 18px; font-weight: 700; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 10px; }
 
+        /* Mode Selector Cards */
+        .mode-selector-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+        @media (max-width: 768px) { .mode-selector-grid { grid-template-columns: 1fr; } }
+        .mode-card { border: 2px solid #e2e8f0; border-radius: 12px; padding: 14px 20px; cursor: pointer; display: flex; align-items: center; gap: 14px; background: #f8fafc; transition: all 0.2s; }
+        .mode-card:hover { border-color: #94a3b8; background: #ffffff; }
+        .mode-card input[type="radio"] { width: 20px; height: 20px; cursor: pointer; accent-color: #0f766e; }
+        .mode-card.active-3m { border-color: #0f766e; background: #f0fdfa; box-shadow: 0 4px 10px rgba(15, 118, 110, 0.08); }
+        .mode-card.active-cash { border-color: #d97706; background: #fffbeb; box-shadow: 0 4px 10px rgba(217, 119, 6, 0.08); }
+        .mode-card.active-cash input[type="radio"] { accent-color: #d97706; }
+        .mode-badge { padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+        .mode-badge-3m { background: #ccfbf1; color: #0f766e; }
+        .mode-badge-cash { background: #fef3c7; color: #b45309; }
+
         /* Upload Grid */
-        .upload-grid { display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: stretch; }
+        .upload-grid { display: grid; grid-template-columns: 330px 1fr; gap: 24px; align-items: stretch; }
         @media (max-width: 900px) { .upload-grid { grid-template-columns: 1fr; } }
 
-        .date-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; }
-        .date-label { font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; display: block; }
+        .date-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; justify-content: center; }
 
         /* Drag & Drop Zone */
         .drop-zone { border: 2px dashed #cbd5e1; border-radius: 12px; background: #f8fafc; padding: 28px 24px; text-align: center; cursor: pointer; transition: all 0.25s ease; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 180px; }
@@ -75,6 +87,8 @@ if (!$is_authorized) {
         .btn-primary-modern { background: #0f766e; color: #ffffff; border: none; height: 42px; padding: 0 20px; border-radius: 10px; font-weight: 600; font-size: 13.5px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; transition: all 0.2s; width: 100%; }
         .btn-primary-modern:hover:not(:disabled) { background: #115e59; transform: translateY(-1px); }
         .btn-primary-modern:disabled { background: #94a3b8; cursor: not-allowed; }
+        .btn-primary-modern.cash-theme { background: #d97706; }
+        .btn-primary-modern.cash-theme:hover:not(:disabled) { background: #b45309; }
 
         .btn-outline-modern { background: #ffffff; color: #334155; border: 1px solid #cbd5e1; height: 38px; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: 12.5px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; width: 100%; margin-top: 8px; }
         .btn-outline-modern:hover { background: #f1f5f9; }
@@ -108,7 +122,8 @@ if (!$is_authorized) {
         .table-scroll { overflow-x: auto; max-height: 550px; }
         .table-modern { width: 100%; border-collapse: collapse; font-size: 12.5px; }
         .table-modern thead th { background: #f8fafc; color: #475569; font-weight: 700; padding: 11px 10px; text-align: left; border-bottom: 2px solid #e2e8f0; position: sticky; top: 0; z-index: 10; white-space: nowrap; }
-        .table-modern thead th.th-cash { background: #eff6ff; color: #1e40af; }
+        .table-modern thead th.th-3m { background: #f0fdfa; color: #0f766e; }
+        .table-modern thead th.th-cash { background: #fffbeb; color: #b45309; }
         .table-modern tbody td { padding: 6px 8px; border-bottom: 1px solid #f1f5f9; white-space: nowrap; vertical-align: middle; }
         .table-modern tbody tr:hover { background-color: #f8fafc; }
         .row-error { background-color: #fef2f2 !important; }
@@ -117,7 +132,6 @@ if (!$is_authorized) {
         /* Seamless Inline Inputs */
         .cell-input { border: 1px solid transparent; background: transparent; padding: 5px 8px; border-radius: 6px; font-size: 12.5px; font-weight: 600; color: #1e293b; transition: all 0.15s; text-align: right; }
         .cell-input.date-input { text-align: left; }
-        .cell-input.cash-col { background-color: #f8fafc; }
         .cell-input:hover { border-color: #cbd5e1; background: #ffffff; }
         .cell-input:focus { border-color: #0f766e; background: #ffffff; outline: none; box-shadow: 0 0 0 2px rgba(15, 118, 110, 0.15); }
         .row-error .cell-input { border-color: #fca5a5; background: #ffffff; }
@@ -134,6 +148,7 @@ if (!$is_authorized) {
         .switch-wrap { display: inline-flex; align-items: center; gap: 8px; background: #f8fafc; padding: 8px 14px; border-radius: 10px; border: 1px solid #e2e8f0; cursor: pointer; font-size: 13px; font-weight: 600; color: #334155; }
         .switch-wrap input { width: 16px; height: 16px; accent-color: #059669; cursor: pointer; }
         .header-info-bar { background: #f0fdfa; border: 1px solid #99f6e4; color: #0f766e; padding: 8px 14px; border-radius: 10px; font-size: 12.5px; margin-bottom: 14px; font-weight: 600; }
+        .header-info-bar.cash-bar { background: #fffbeb; border-color: #fde68a; color: #b45309; }
     </style>
 </head>
 <body>
@@ -162,7 +177,7 @@ if (!$is_authorized) {
             <div class="stepper-wrapper">
                 <div class="step-item active" id="step1">
                     <div class="step-circle">1</div>
-                    <span>เลือกไฟล์ Excel (.xlsx)</span>
+                    <span>เลือกประเภท & ไฟล์ Excel</span>
                 </div>
                 <div class="step-line" id="line1"></div>
                 <div class="step-item" id="step2">
@@ -176,46 +191,48 @@ if (!$is_authorized) {
                 </div>
             </div>
 
-            <!-- Step 1: Upload Card -->
+            <!-- Step 1: Mode Selection & Upload Card -->
             <div class="modern-card">
                 <div class="card-header-flex">
                     <h3 class="card-title">
                         <svg width="22" height="22" fill="none" stroke="#0f766e" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
-                        นำเข้าข้อมูลราคาโลหะ LME 3-Month & Cash จากไฟล์ Excel (.xlsx / .csv)
+                        นำเข้าข้อมูลราคาโลหะ LME จากไฟล์ Excel 
                     </h3>
-                    <!---
                     <a href="model/api_edi_lme_upload.php?action=template" style="font-size:12.5px; color:#0f766e; text-decoration:underline; font-weight:600;">
-                        📥 ดาวน์โหลดไฟล์ตัวอย่างหัวคอลัมน์มาตรฐาน (13 คอลัมน์)
+                        📥 ดาวน์โหลดไฟล์ตัวอย่างหัวคอลัมน์มาตรฐาน
                     </a>
-                    --->
+                </div>
+
+                <!-- เลือกรูปแบบการ Upload: LME3M หรือ LMECASH -->
+                <div class="mode-selector-grid">
+                    <label class="mode-card active-3m" id="cardMode3M" onclick="selectUploadMode('LME3M')">
+                        <input type="radio" name="upload_type" id="radioLME3M" value="LME3M" checked>
+                        <div style="flex:1; display:flex; align-items:center; justify-content:space-between;">
+                            <span style="font-size:15px; font-weight:800; color:#0f172a;">LME 3-Month (LME3M)</span>
+                            <span class="mode-badge mode-badge-3m">กลุ่ม LME3M_*</span>
+                        </div>
+                    </label>
+
+                    <label class="mode-card" id="cardModeCash" onclick="selectUploadMode('LMECASH')">
+                        <input type="radio" name="upload_type" id="radioLMECASH" value="LMECASH">
+                        <div style="flex:1; display:flex; align-items:center; justify-content:space-between;">
+                            <span style="font-size:15px; font-weight:800; color:#0f172a;">LME Cash (LMECASH)</span>
+                            <span class="mode-badge mode-badge-cash">กลุ่ม LMECASH_*</span>
+                        </div>
+                    </label>
                 </div>
 
                 <div class="upload-grid">
                     <div class="date-box">
                         <div>
-                            <span class="date-label">หัวตาราง Excel ที่ระบบจับคู่อัตโนมัติ (ไม่สนตัวใหญ่/เล็ก)</span>
-                            <p style="font-size:11.5px; color:#475569; margin-top:4px; line-height:1.55;">
-                                • <b>LMEDate</b> &rarr; LME_DATE<br>
-                                • <b>LME(Daily)</b> &rarr; LME3M_DAILY<br>
-                                • <b>LME(WBP LME)</b> &rarr; LME3M_WBPLME<br>
-                                • <b>LME(WBP)</b> &rarr; LME3M_WBP<br>
-                                • <b>LME(Monthly)</b> &rarr; LME3M_MONTHLY<br>
-                                • <b>STDEV</b> | <b>Factor</b> | <b>STDxFact</b> | <b>mjp</b><br>
-                                • <b>LME Cash(Daily)</b> &rarr; LMECASH_DAILY<br>
-                                • <b>LME Cash(WBP LME)</b> &rarr; LMECASH_WBPLME<br>
-                                • <b>LME Cash(WBP)</b> &rarr; LMECASH_WBP<br>
-                                • <b>LME Cash(Monthly)</b> &rarr; LMECASH_MONTHLY
-                            </p>
-                        </div>
-                        <div style="margin-top: 12px;">
                             <button type="button" id="btnPreview" class="btn-primary-modern" disabled>
-                                🔍 ตรวจสอบข้อมูลในไฟล์ Excel
+                                🔍 ตรวจสอบข้อมูลในไฟล์ (LME3M)
                             </button>
                             <button type="button" id="btnManualNew" class="btn-outline-modern">
                                 ➕ เพิ่มรายการใหม่ด้วยตนเอง (ไม่ต้องใช้ไฟล์)
                             </button>
                             <button type="button" id="btnViewRecent" class="btn-outline-modern">
-                                📋 ดูข้อมูลล่าสุดในตาราง LME3MNTH1
+                                📋 ดูข้อมูลล่าสุดในตาราง LME3MNTH1 (ครบ 17 คอลัมน์)
                             </button>
                         </div>
                     </div>
@@ -236,7 +253,7 @@ if (!$is_authorized) {
             <div class="modern-card" id="previewSection" style="display:none;">
                 <div class="card-header-flex">
                     <div>
-                        <h3 class="card-title">
+                        <h3 class="card-title" id="previewTitle">
                             <svg width="22" height="22" fill="none" stroke="#059669" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                             ตรวจสอบและแก้ไขข้อมูลก่อนบันทึกลง LME3MNTH1
                         </h3>
@@ -251,7 +268,7 @@ if (!$is_authorized) {
                         </button>
                         <label class="switch-wrap">
                             <input type="checkbox" id="chkOverwriteDup" checked>
-                            <span>อัปเดตทับข้อมูลเดิม (Old Record)</span>
+                            <span>อัปเดตทับข้อมูลเดิม (เฉพาะกลุ่มที่เลือก)</span>
                         </label>
                         <button type="button" id="btnRevalidate" class="btn-revalidate">
                             🔄 ตรวจสอบอีกครั้ง
@@ -272,40 +289,20 @@ if (!$is_authorized) {
                 <div class="table-container">
                     <div class="table-scroll">
                         <table class="table-modern" id="previewTable">
-                            <thead>
-                                <tr>
-                                    <th style="text-align:center;">ลบ</th>
-                                    <th>แถว Excel</th>
-                                    <th>สถานะ</th>
-                                    <th>วันที่ (LME_DATE)</th>
-                                    <th style="text-align:right;">LME3M_DAILY</th>
-                                    <th style="text-align:right;">LME3M_WBPLME</th>
-                                    <th style="text-align:right;">LME3M_WBP</th>
-                                    <th style="text-align:right;">LME3M_MONTHLY</th>
-                                    <th style="text-align:right;">STDEV</th>
-                                    <th style="text-align:right;">FACTOR</th>
-                                    <th style="text-align:right;">STDXFACTOR</th>
-                                    <th style="text-align:right;">MJP</th>
-                                    <th class="th-cash" style="text-align:right;">LMECASH_DAILY</th>
-                                    <th class="th-cash" style="text-align:right;">LMECASH_WBPLME</th>
-                                    <th class="th-cash" style="text-align:right;">LMECASH_WBP</th>
-                                    <th class="th-cash" style="text-align:right;">LMECASH_MONTHLY</th>
-                                    <th>หมายเหตุ / ข้อมูลเดิมในระบบ</th>
-                                </tr>
-                            </thead>
+                            <thead id="previewThead"></thead>
                             <tbody></tbody>
                         </table>
                     </div>
                 </div>
             </div>
 
-            <!-- Recent Data in LME3MNTH1 Card -->
+            <!-- Recent Data in LME3MNTH1 Card (17 Columns) -->
             <div class="modern-card" id="recentSection" style="display:none; border-top: 4px solid #059669;">
                 <div class="card-header-flex">
                     <div>
                         <h3 class="card-title">
                             <svg width="22" height="22" fill="none" stroke="#059669" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"></path></svg>
-                            ข้อมูลปัจจุบันในตาราง LME3MNTH1 (ล่าสุด 50 รายการ)
+                            ข้อมูลปัจจุบันในตาราง LME3MNTH1 (ล่าสุด 50 รายการ — ครบทั้ง LME3M และ LMECASH)
                         </h3>
                         <span id="recentSubtitle" style="font-size:12.5px; color:#64748b;">เรียงตามวันที่ LME_DATE ล่าสุด</span>
                     </div>
@@ -316,18 +313,22 @@ if (!$is_authorized) {
                             <thead>
                                 <tr>
                                     <th>LME_DATE</th>
-                                    <th style="text-align:right;">LME3M_DAILY</th>
-                                    <th style="text-align:right;">LME3M_WBPLME</th>
-                                    <th style="text-align:right;">LME3M_WBP</th>
-                                    <th style="text-align:right;">LME3M_MONTHLY</th>
-                                    <th style="text-align:right;">STDEV</th>
-                                    <th style="text-align:right;">FACTOR</th>
-                                    <th style="text-align:right;">STDXFACTOR</th>
-                                    <th style="text-align:right;">MJP</th>
+                                    <th class="th-3m" style="text-align:right;">LME3M_DAILY</th>
+                                    <th class="th-3m" style="text-align:right;">LME3M_WBPLME</th>
+                                    <th class="th-3m" style="text-align:right;">LME3M_WBP</th>
+                                    <th class="th-3m" style="text-align:right;">LME3M_MONTHLY</th>
+                                    <th class="th-3m" style="text-align:right;">LME3M_STDEV</th>
+                                    <th class="th-3m" style="text-align:right;">LME3M_FACTOR</th>
+                                    <th class="th-3m" style="text-align:right;">LME3M_STDXFACTOR</th>
+                                    <th class="th-3m" style="text-align:right;">LME3M_MJP</th>
                                     <th class="th-cash" style="text-align:right;">LMECASH_DAILY</th>
                                     <th class="th-cash" style="text-align:right;">LMECASH_WBPLME</th>
                                     <th class="th-cash" style="text-align:right;">LMECASH_WBP</th>
                                     <th class="th-cash" style="text-align:right;">LMECASH_MONTHLY</th>
+                                    <th class="th-cash" style="text-align:right;">LMECASH_STDEV</th>
+                                    <th class="th-cash" style="text-align:right;">LMECASH_FACTOR</th>
+                                    <th class="th-cash" style="text-align:right;">LMECASH_STDXFACTOR</th>
+                                    <th class="th-cash" style="text-align:right;">LMECASH_MJP</th>
                                 </tr>
                             </thead>
                             <tbody></tbody>
@@ -343,6 +344,7 @@ if (!$is_authorized) {
 
 <?php include 'include/footer.php';?>
 <script>
+let currentUploadType = 'LME3M';
 let validatedRows = [];
 let currentFilter = 'ALL';
 let needsRevalidate = false;
@@ -362,6 +364,56 @@ function esc(val) {
 function fmt2(val) {
     const n = parseFloat(val);
     return isNaN(n) ? '0.00' : n.toFixed(2);
+}
+
+// รีเซ็ตไฟล์ที่เลือกไว้และหน้าจอตรวจสอบทั้งหมด
+function resetFileSelection(modeLabel) {
+    excelFileInput.value = '';
+    dropZone.classList.remove('has-file');
+    document.getElementById('dropTitle').innerText = `ลากไฟล์ Excel (.xlsx) สำหรับ ${modeLabel} มาวางที่นี่ หรือ คลิกเพื่อเลือกไฟล์`;
+    document.getElementById('dropSubtitle').innerText = 'กรุณาเลือกไฟล์ใหม่ทุกครั้งที่มีการเปลี่ยนประเภท LME เพื่อป้องกันการบันทึกผิดกลุ่มข้อมูล';
+    const badgeBox = document.getElementById('fileBadgeContainer');
+    badgeBox.style.display = 'none';
+    badgeBox.innerHTML = '';
+
+    btnPreview.disabled = true;
+    validatedRows = [];
+    needsRevalidate = false;
+    document.getElementById('previewSection').style.display = 'none';
+    document.getElementById('mappedHeadersBox').style.display = 'none';
+    updateStepper(1);
+}
+
+// สลับโหมดการอัปโหลด LME3M / LMECASH (บังคับเลือกไฟล์ใหม่ทุกครั้งเมื่อเปลี่ยนโหมด)
+function selectUploadMode(mode) {
+    const isModeChanged = (currentUploadType !== mode);
+    const hadFileOrPreview = (excelFileInput.files.length > 0 || validatedRows.length > 0);
+
+    currentUploadType = mode;
+    const card3M = document.getElementById('cardMode3M');
+    const cardCash = document.getElementById('cardModeCash');
+
+    if (mode === 'LME3M') {
+        document.getElementById('radioLME3M').checked = true;
+        card3M.classList.add('active-3m');
+        cardCash.classList.remove('active-cash');
+        btnPreview.classList.remove('cash-theme');
+        btnPreview.innerHTML = '🔍 ตรวจสอบข้อมูลในไฟล์ (LME3M)';
+    } else {
+        document.getElementById('radioLMECASH').checked = true;
+        cardCash.classList.add('active-cash');
+        card3M.classList.remove('active-3m');
+        btnPreview.classList.add('cash-theme');
+        btnPreview.innerHTML = '🔍 ตรวจสอบข้อมูลในไฟล์ (LMECASH)';
+    }
+
+    // ถ้ามีการเลือกไฟล์หรือตรวจสอบค้างไว้ แล้วกดเปลี่ยนประเภท LME -> ล้างไฟล์เดิมและให้เลือกใหม่ทุกครั้ง
+    if (isModeChanged && hadFileOrPreview) {
+        resetFileSelection(mode);
+        alert(`เปลี่ยนประเภทการนำเข้าเป็น [${mode}] แล้ว\nกรุณาเลือกไฟล์ Excel (.xlsx / .csv) สำหรับ ${mode} ใหม่อีกครั้งครับ`);
+    } else if (isModeChanged) {
+        document.getElementById('dropTitle').innerText = `ลากไฟล์ Excel (.xlsx) สำหรับ ${mode} มาวางที่นี่ หรือ คลิกเพื่อเลือกไฟล์`;
+    }
 }
 
 // Drag & Drop Events
@@ -388,13 +440,14 @@ function handleFileSelected(file) {
         excelFileInput.value = '';
         return;
     }
+
     const sizeKB = (file.size / 1024).toFixed(1);
     dropZone.classList.add('has-file');
-    document.getElementById('dropTitle').innerText = 'พร้อมตรวจสอบไฟล์เรียบร้อยแล้ว';
+    document.getElementById('dropTitle').innerText = `พร้อมตรวจสอบไฟล์สำหรับโหมด [${currentUploadType}] เรียบร้อยแล้ว`;
     document.getElementById('dropSubtitle').innerText = 'คลิกที่กล่องนี้หากต้องการเปลี่ยนไฟล์ใหม่';
     const badgeBox = document.getElementById('fileBadgeContainer');
     badgeBox.style.display = 'block';
-    badgeBox.innerHTML = `<div class="file-badge">📗 ${esc(file.name)} (${sizeKB} KB)</div>`;
+    badgeBox.innerHTML = `<div class="file-badge">📗 [${esc(currentUploadType)}] ${esc(file.name)} (${sizeKB} KB)</div>`;
 
     btnPreview.disabled = false;
     document.getElementById('previewSection').style.display = 'none';
@@ -423,11 +476,12 @@ btnPreview.addEventListener('click', async function() {
 
     const formData = new FormData();
     formData.append('action', 'validate');
+    formData.append('upload_type', currentUploadType);
     formData.append('excel_file', excelFileInput.files[0]);
 
     const originalHTML = this.innerHTML;
     this.disabled = true;
-    this.innerHTML = 'กำลังอ่านหัวตารางและคัดกรองข้อมูล...';
+    this.innerHTML = `กำลังตรวจสอบข้อมูล (${currentUploadType})...`;
 
     try {
         const res = await fetch('model/api_edi_lme_upload.php', { method: 'POST', body: formData });
@@ -443,6 +497,7 @@ btnPreview.addEventListener('click', async function() {
         const mapBox = document.getElementById('mappedHeadersBox');
         if (data.header_info) {
             mapBox.style.display = 'block';
+            mapBox.className = (currentUploadType === 'LMECASH') ? 'header-info-bar cash-bar' : 'header-info-bar';
             mapBox.innerHTML = data.header_info;
         } else {
             mapBox.style.display = 'none';
@@ -462,26 +517,22 @@ btnPreview.addEventListener('click', async function() {
     }
 });
 
-// เพิ่มรายการใหม่ด้วยตนเอง (ไม่ต้องอัปโหลดไฟล์)
+// เพิ่มรายการใหม่ด้วยตนเอง
 document.getElementById('btnManualNew').addEventListener('click', function() {
     validatedRows = [{
         row_num: 1,
         status: 'VALID',
         lme_date: '<?php echo $d; ?>',
-        lme3m_daily: '0.00',
-        lme3m_wbplme: '0.00',
-        lme3m_wbp: '0.00',
-        lme3m_monthly: '0.00',
+        daily: '0.00',
+        wbplme: '0.00',
+        wbp: '0.00',
+        monthly: '0.00',
         stdev: '0.00',
         factor: '0.00',
         stdxfactor: '0.00',
         mjp: '0.00',
-        lmecash_daily: '0.00',
-        lmecash_wbplme: '0.00',
-        lmecash_wbp: '0.00',
-        lmecash_monthly: '0.00',
         edited: true,
-        messages: ['กรุณากด "ตรวจสอบอีกครั้ง" เพื่อเช็กวันที่ในฐานข้อมูล']
+        messages: [`โหมด ${currentUploadType} - กรุณากด "ตรวจสอบอีกครั้ง" เพื่อเช็กวันที่ในฐานข้อมูล`]
     }];
     fileFilterMeta = { file_total: 0, file_dup_total: 0 };
     document.getElementById('mappedHeadersBox').style.display = 'none';
@@ -499,18 +550,14 @@ document.getElementById('btnAddRow').addEventListener('click', function() {
         row_num: nextNum,
         status: 'VALID',
         lme_date: '<?php echo $d; ?>',
-        lme3m_daily: '0.00',
-        lme3m_wbplme: '0.00',
-        lme3m_wbp: '0.00',
-        lme3m_monthly: '0.00',
+        daily: '0.00',
+        wbplme: '0.00',
+        wbp: '0.00',
+        monthly: '0.00',
         stdev: '0.00',
         factor: '0.00',
         stdxfactor: '0.00',
         mjp: '0.00',
-        lmecash_daily: '0.00',
-        lmecash_wbplme: '0.00',
-        lmecash_wbp: '0.00',
-        lmecash_monthly: '0.00',
         edited: true,
         messages: ['แถวเพิ่มใหม่ - กรุณากดตรวจสอบอีกครั้ง']
     });
@@ -538,6 +585,7 @@ btnRevalidate.addEventListener('click', async function() {
 
     const payload = {
         action: 'revalidate',
+        upload_type: currentUploadType,
         rows: validatedRows
     };
 
@@ -591,6 +639,33 @@ function renderPreviewSection(summary) {
     const previewSec = document.getElementById('previewSection');
     previewSec.style.display = 'block';
 
+    const prefix = (currentUploadType === 'LMECASH') ? 'LMECASH' : 'LME3M';
+    const thClass = (currentUploadType === 'LMECASH') ? 'th-cash' : 'th-3m';
+
+    document.getElementById('previewTitle').innerHTML = `
+        <svg width="22" height="22" fill="none" stroke="#059669" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+        ตรวจสอบและแก้ไขข้อมูลก่อนบันทึกลงตาราง LME3MNTH1 <span class="mode-badge ${currentUploadType === 'LMECASH' ? 'mode-badge-cash' : 'mode-badge-3m'}">โหมด ${currentUploadType}</span>
+    `;
+    btnCommit.innerHTML = `💾 ยืนยันบันทึกกลุ่ม ${prefix}_* ลง LME3MNTH1`;
+
+    document.getElementById('previewThead').innerHTML = `
+        <tr>
+            <th style="text-align:center;">ลบ</th>
+            <th>แถว Excel</th>
+            <th>สถานะ</th>
+            <th>วันที่ (LME_DATE)</th>
+            <th class="${thClass}" style="text-align:right;">${prefix}_DAILY</th>
+            <th class="${thClass}" style="text-align:right;">${prefix}_WBPLME</th>
+            <th class="${thClass}" style="text-align:right;">${prefix}_WBP</th>
+            <th class="${thClass}" style="text-align:right;">${prefix}_MONTHLY</th>
+            <th class="${thClass}" style="text-align:right;">${prefix}_STDEV</th>
+            <th class="${thClass}" style="text-align:right;">${prefix}_FACTOR</th>
+            <th class="${thClass}" style="text-align:right;">${prefix}_STDXFACTOR</th>
+            <th class="${thClass}" style="text-align:right;">${prefix}_MJP</th>
+            <th>หมายเหตุ / ข้อมูลเดิมในระบบ (${prefix})</th>
+        </tr>
+    `;
+
     const fileTotalNote = (summary.file_total && summary.file_total > summary.total)
         ? `<div style="font-size:11px; color:#64748b; margin-top:4px;">คัดกรองจากในไฟล์ ${summary.file_total} แถว</div>`
         : '';
@@ -609,13 +684,13 @@ function renderPreviewSection(summary) {
         </div>
         <div class="kpi-card ${currentFilter === 'VALID' ? 'active-filter' : ''}" onclick="filterTable('VALID')" style="border-left: 4px solid #059669;">
             <div>
-                <div class="kpi-label">ข้อมูลใหม่ (New Record)</div>
+                <div class="kpi-label">วันที่ใหม่ (ยังไม่มีในตาราง)</div>
                 <div class="kpi-value" style="color:#059669;">${summary.valid}</div>
             </div>
         </div>
         <div class="kpi-card ${currentFilter === 'DUPLICATE' ? 'active-filter' : ''}" onclick="filterTable('DUPLICATE')" style="border-left: 4px solid #d97706;">
             <div>
-                <div class="kpi-label">ข้อมูลเดิมย้อนหลัง (ล่าสุด 50)</div>
+                <div class="kpi-label">วันที่เดิมในระบบ (ล่าสุด 50)</div>
                 <div class="kpi-value" style="color:#d97706;">${summary.duplicate}</div>
                 ${dupTotalNote}
             </div>
@@ -674,13 +749,13 @@ function renderTableRows() {
         visibleCount++;
 
         let trClass = '';
-        let badge = '<span class="badge-pill badge-ok">● ข้อมูลใหม่</span>';
+        let badge = '<span class="badge-pill badge-ok">● วันที่ใหม่</span>';
         if (r.status === 'ERROR') {
             trClass = 'row-error';
             badge = '<span class="badge-pill badge-err">✕ ไม่ผ่าน</span>';
         } else if (r.status === 'DUPLICATE') {
             trClass = 'row-dup';
-            badge = '<span class="badge-pill badge-dup">! ข้อมูลเดิม</span>';
+            badge = '<span class="badge-pill badge-dup">! มีวันที่เดิม</span>';
         }
 
         const editedClass = r.edited ? 'is-edited' : '';
@@ -694,39 +769,36 @@ function renderTableRows() {
                 <td style="font-weight:600; color:#64748b;">#${r.row_num}</td>
                 <td>${badge}</td>
                 <td><input type="date" class="cell-input date-input ${editedClass}" style="width:128px;" value="${esc(r.lme_date)}" onchange="onCellEdit(${idx}, 'lme_date', this)"></td>
-                <td><input type="number" step="0.01" class="cell-input ${editedClass}" style="width:98px;" value="${fmt2(r.lme3m_daily)}" onchange="onCellEdit(${idx}, 'lme3m_daily', this)"></td>
-                <td><input type="number" step="0.01" class="cell-input ${editedClass}" style="width:102px;" value="${fmt2(r.lme3m_wbplme)}" onchange="onCellEdit(${idx}, 'lme3m_wbplme', this)"></td>
-                <td><input type="number" step="0.01" class="cell-input ${editedClass}" style="width:98px;" value="${fmt2(r.lme3m_wbp)}" onchange="onCellEdit(${idx}, 'lme3m_wbp', this)"></td>
-                <td><input type="number" step="0.01" class="cell-input ${editedClass}" style="width:102px;" value="${fmt2(r.lme3m_monthly)}" onchange="onCellEdit(${idx}, 'lme3m_monthly', this)"></td>
-                <td><input type="number" step="0.01" class="cell-input ${editedClass}" style="width:85px;" value="${fmt2(r.stdev)}" onchange="onCellEdit(${idx}, 'stdev', this)"></td>
-                <td><input type="number" step="0.01" class="cell-input ${editedClass}" style="width:85px;" value="${fmt2(r.factor)}" onchange="onCellEdit(${idx}, 'factor', this)"></td>
-                <td><input type="number" step="0.01" class="cell-input ${editedClass}" style="width:90px;" value="${fmt2(r.stdxfactor)}" onchange="onCellEdit(${idx}, 'stdxfactor', this)"></td>
-                <td><input type="number" step="0.01" class="cell-input ${editedClass}" style="width:85px;" value="${fmt2(r.mjp)}" onchange="onCellEdit(${idx}, 'mjp', this)"></td>
-                <td><input type="number" step="0.01" class="cell-input cash-col ${editedClass}" style="width:102px;" value="${fmt2(r.lmecash_daily)}" onchange="onCellEdit(${idx}, 'lmecash_daily', this)"></td>
-                <td><input type="number" step="0.01" class="cell-input cash-col ${editedClass}" style="width:108px;" value="${fmt2(r.lmecash_wbplme)}" onchange="onCellEdit(${idx}, 'lmecash_wbplme', this)"></td>
-                <td><input type="number" step="0.01" class="cell-input cash-col ${editedClass}" style="width:102px;" value="${fmt2(r.lmecash_wbp)}" onchange="onCellEdit(${idx}, 'lmecash_wbp', this)"></td>
-                <td><input type="number" step="0.01" class="cell-input cash-col ${editedClass}" style="width:108px;" value="${fmt2(r.lmecash_monthly)}" onchange="onCellEdit(${idx}, 'lmecash_monthly', this)"></td>
+                <td><input type="number" step="0.01" class="cell-input ${editedClass}" style="width:105px;" value="${fmt2(r.daily)}" onchange="onCellEdit(${idx}, 'daily', this)"></td>
+                <td><input type="number" step="0.01" class="cell-input ${editedClass}" style="width:110px;" value="${fmt2(r.wbplme)}" onchange="onCellEdit(${idx}, 'wbplme', this)"></td>
+                <td><input type="number" step="0.01" class="cell-input ${editedClass}" style="width:105px;" value="${fmt2(r.wbp)}" onchange="onCellEdit(${idx}, 'wbp', this)"></td>
+                <td><input type="number" step="0.01" class="cell-input ${editedClass}" style="width:110px;" value="${fmt2(r.monthly)}" onchange="onCellEdit(${idx}, 'monthly', this)"></td>
+                <td><input type="number" step="0.01" class="cell-input ${editedClass}" style="width:95px;" value="${fmt2(r.stdev)}" onchange="onCellEdit(${idx}, 'stdev', this)"></td>
+                <td><input type="number" step="0.01" class="cell-input ${editedClass}" style="width:95px;" value="${fmt2(r.factor)}" onchange="onCellEdit(${idx}, 'factor', this)"></td>
+                <td><input type="number" step="0.01" class="cell-input ${editedClass}" style="width:105px;" value="${fmt2(r.stdxfactor)}" onchange="onCellEdit(${idx}, 'stdxfactor', this)"></td>
+                <td><input type="number" step="0.01" class="cell-input ${editedClass}" style="width:95px;" value="${fmt2(r.mjp)}" onchange="onCellEdit(${idx}, 'mjp', this)"></td>
                 <td style="color:${r.status === 'ERROR' ? '#dc2626' : (r.status === 'DUPLICATE' ? '#b45309' : '#059669')}; font-weight:600;">${msgText}</td>
             </tr>
         `;
     });
 
     if (visibleCount === 0) {
-        tbody.innerHTML = `<tr><td colspan="17" style="text-align:center; padding:24px; color:#64748b;">ไม่พบรายการในหมวดหมู่นี้</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="13" style="text-align:center; padding:24px; color:#64748b;">ไม่พบรายการในหมวดหมู่นี้</td></tr>`;
     }
 }
 
-// 3. ยืนยันบันทึกลงตาราง LME3MNTH1
+// 3. ยืนยันบันทึกลงตาราง LME3MNTH1 ตามโหมดที่เลือก (LME3M หรือ LMECASH)
 btnCommit.addEventListener('click', async function() {
     if (needsRevalidate) {
         alert('คุณมีการแก้ไขข้อมูล กรุณากดปุ่ม "ตรวจสอบอีกครั้ง" ก่อนบันทึกครับ');
         return;
     }
-    if (!confirm('ยืนยันการบันทึกข้อมูลทั้งหมดลงตาราง LME3MNTH1 ใช่หรือไม่?')) return;
+    if (!confirm(`ยืนยันการบันทึกข้อมูลโหมด [${currentUploadType}] ลงตาราง LME3MNTH1 ใช่หรือไม่?`)) return;
 
     updateStepper(3);
     const payload = {
         action: 'commit',
+        upload_type: currentUploadType,
         overwrite_dup: document.getElementById('chkOverwriteDup').checked,
         rows: validatedRows
     };
@@ -744,7 +816,7 @@ btnCommit.addEventListener('click', async function() {
         const result = await res.json();
         alert(result.message);
         if (result.success) {
-            document.getElementById('previewSection').style.display = 'none';
+            resetFileSelection(currentUploadType);
             if (result.recent_rows) {
                 renderRecentSection(result.recent_rows);
             }
@@ -760,7 +832,7 @@ btnCommit.addEventListener('click', async function() {
     }
 });
 
-// ดูข้อมูลล่าสุดในตาราง LME3MNTH1
+// ดูข้อมูลล่าสุดในตาราง LME3MNTH1 (ครบ 17 คอลัมน์)
 document.getElementById('btnViewRecent').addEventListener('click', async function() {
     try {
         const res = await fetch('model/api_edi_lme_upload.php?action=get_recent');
@@ -782,7 +854,7 @@ function renderRecentSection(rows) {
     tbody.innerHTML = '';
 
     if (!rows || rows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="13" style="text-align:center; padding:20px; color:#64748b;">ยังไม่มีข้อมูลในตาราง LME3MNTH1</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="17" style="text-align:center; padding:20px; color:#64748b;">ยังไม่มีข้อมูลในตาราง LME3MNTH1</td></tr>`;
         return;
     }
 
@@ -795,14 +867,18 @@ function renderRecentSection(rows) {
                 <td style="text-align:right;">${fmt2(r.LME3M_WBPLME)}</td>
                 <td style="text-align:right;">${fmt2(r.LME3M_WBP)}</td>
                 <td style="text-align:right;">${fmt2(r.LME3M_MONTHLY)}</td>
-                <td style="text-align:right;">${fmt2(r.STDEV)}</td>
-                <td style="text-align:right;">${fmt2(r.FACTOR)}</td>
-                <td style="text-align:right;">${fmt2(r.STDXFACTOR)}</td>
-                <td style="text-align:right; font-weight:700; color:#0f766e;">${fmt2(r.MJP)}</td>
-                <td style="text-align:right; background:#f8fafc;">${fmt2(r.LMECASH_DAILY)}</td>
-                <td style="text-align:right; background:#f8fafc;">${fmt2(r.LMECASH_WBPLME)}</td>
-                <td style="text-align:right; background:#f8fafc;">${fmt2(r.LMECASH_WBP)}</td>
-                <td style="text-align:right; background:#f8fafc;">${fmt2(r.LMECASH_MONTHLY)}</td>
+                <td style="text-align:right;">${fmt2(r.LME3M_STDEV)}</td>
+                <td style="text-align:right;">${fmt2(r.LME3M_FACTOR)}</td>
+                <td style="text-align:right;">${fmt2(r.LME3M_STDXFACTOR)}</td>
+                <td style="text-align:right; font-weight:700; color:#0f766e;">${fmt2(r.LME3M_MJP)}</td>
+                <td style="text-align:right; background:#fffbeb;">${fmt2(r.LMECASH_DAILY)}</td>
+                <td style="text-align:right; background:#fffbeb;">${fmt2(r.LMECASH_WBPLME)}</td>
+                <td style="text-align:right; background:#fffbeb;">${fmt2(r.LMECASH_WBP)}</td>
+                <td style="text-align:right; background:#fffbeb;">${fmt2(r.LMECASH_MONTHLY)}</td>
+                <td style="text-align:right; background:#fffbeb;">${fmt2(r.LMECASH_STDEV)}</td>
+                <td style="text-align:right; background:#fffbeb;">${fmt2(r.LMECASH_FACTOR)}</td>
+                <td style="text-align:right; background:#fffbeb;">${fmt2(r.LMECASH_STDXFACTOR)}</td>
+                <td style="text-align:right; background:#fffbeb; font-weight:700; color:#b45309;">${fmt2(r.LMECASH_MJP)}</td>
             </tr>
         `;
     });

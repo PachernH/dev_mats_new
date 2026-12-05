@@ -7,6 +7,10 @@ if (!isset($_SESSION['ID'])) {
     exit();
 }
 
+echo "<script>
+            alert('เตือน: ข้อมูลส่วน LME PRICE MASTER DATA ไม่ได้ใช้งานแล้ว');
+            window.location.href = 'dashboard_mats.php';
+      </script>";
 
 // ป้องกันกรณีไม่มี Session เพื่อไม่ให้เกิด Undefined array key Warning
 $iduser_func = isset($_SESSION['ID']) ? htmlspecialchars($_SESSION['ID'], ENT_QUOTES, 'UTF-8') : '';
@@ -229,6 +233,7 @@ $group_func = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], E
     </style>
 </head>
 <body>
+
 
 <?php $menu = 'gp1';?>
 

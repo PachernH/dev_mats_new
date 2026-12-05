@@ -16,6 +16,7 @@ $response['message'] = false;
 try {
     if(isset($_POST['data_tag']) && !empty($_POST['data_tag'])) {
         $batch_no = trim($_POST['data_tag']);
+        $update_date = date('Y-m-d H:i:s');
         
         include('../dbcon_mats-new.php');
         
@@ -24,6 +25,36 @@ try {
         
         // เริ่ม Transaction
         $conn->beginTransaction();
+
+        // 0. คืนสถานะ REQUISITION_DETAIL กลับเป็น 'Issued' และลบรายการเบิกใน WIP_ISSUE_TRANSACTIONS
+        $sqlOldIssues = "SELECT container_no, packing_no FROM WIP_ISSUE_TRANSACTIONS WHERE issue_no = :batch_no";
+        $stmtOld = $conn->prepare($sqlOldIssues);
+        $stmtOld->execute([':batch_no' => $batch_no]);
+        $oldItems = $stmtOld->fetchAll(PDO::FETCH_ASSOC);
+
+        $revertedCount = 0;
+        if (!empty($oldItems)) {
+            $sqlUpdateRevert = "UPDATE REQUISITION_DETAIL 
+                                SET status = 'Issued', 
+                                    update_at = :update_date 
+                                WHERE LTRIM(RTRIM(container_no)) = LTRIM(RTRIM(:container_no)) 
+                                  AND LTRIM(RTRIM(packing_no)) = LTRIM(RTRIM(:packing_no))";
+            $stmtRevert = $conn->prepare($sqlUpdateRevert);
+
+            foreach ($oldItems as $old) {
+                $stmtRevert->execute([
+                    ':update_date'  => $update_date,
+                    ':container_no' => $old['container_no'],
+                    ':packing_no'   => $old['packing_no']
+                ]);
+                $revertedCount += $stmtRevert->rowCount();
+            }
+        }
+
+        $sqlDeleteWip = "DELETE FROM WIP_ISSUE_TRANSACTIONS WHERE issue_no = :batch_no";
+        $stmtWip = $conn->prepare($sqlDeleteWip);
+        $stmtWip->execute([':batch_no' => $batch_no]);
+        $wipDeletedCount = $stmtWip->rowCount();
         
         // 1. ลบข้อมูลจากตาราง CHRGTRNS1 ก่อน (เพราะ Foreign Key เผื่อกรณีมีการผูกข้อจำกัดไว้)
         $sql1 = "DELETE FROM CHRGTRNS1 WHERE BATCH_NO = :batch_no";
@@ -42,13 +73,15 @@ try {
             $rowCount1 = $stmt1->rowCount();
             $rowCount2 = $stmt2->rowCount();
             
-            // ปรับปรุง Logic: ต้องลบข้อมูลจากตารางหลัก (FRNCPRCS1) สำเร็จ ถึงจะยอมให้ลบ
+            // ต้องลบข้อมูลจากตารางหลัก (FRNCPRCS1) สำเร็จ ถึงจะยอมให้ลบ
             if($rowCount2 > 0) {
                 $conn->commit();
                 $response['message'] = true;
                 $response['deleted_rows'] = [
-                    'CHRGTRNS1' => $rowCount1,
-                    'FRNCPRCS1' => $rowCount2
+                    'REQUISITION_DETAIL_REVERTED' => $revertedCount,
+                    'WIP_ISSUE_TRANSACTIONS'      => $wipDeletedCount,
+                    'CHRGTRNS1'                   => $rowCount1,
+                    'FRNCPRCS1'                   => $rowCount2
                 ];
             } else {
                 $conn->rollBack();

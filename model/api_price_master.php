@@ -152,89 +152,112 @@ try {
                 exit();
             }
 
+            // กำหนดกลุ่มลูกค้าที่ต้องสร้าง/อัปเดตข้อมูลพร้อมกันทั้ง 4 บริษัท
+            $mil_group = ['MIL-AP', 'MIL-CE', 'MIL-HA', 'MIL-SS'];
+            $target_customers = in_array(strtoupper($cust), $mil_group) ? $mil_group : [$cust];
+
+            $tables = [
+                'PRICMSTR2'  => 'ALLOY, ALLOY_PREMIUM',
+                'PRICMSTR3'  => 'ALLOY, TEMPER, TEMPER_PREMIUM',
+                'PRICMSTR4'  => 'ALLOY, SURFACE_GRADE, SG_PREMIUM',
+                'PRICMSTR5'  => 'METALLURGICAL_GRADE, MG_PREMIUM',
+                'PRICMSTR6'  => 'THICKNESS_FROM, THICKNESS_TO, THICKNESS_PREMIUM',
+                'PRICMSTR7'  => 'PRODUCT_ID, DIAMETER_FROM, DIAMETER_TO, DIAMETER_PREMIUM',
+                'PRICMSTR8'  => 'LENGTH_FROM, LENGTH_TO, LENGTH_PREMIUM',
+                'PRICMSTR9'  => 'QUANTITY_FROM, QUANTITY_TO, QUANTITY_PREMIUM',
+                'PRICMSTR10' => 'TOLERANCE_FROM, TOLERANCE_TO, TOLERANCE_PREMIUM',
+                'PRICMSTR11' => 'FULL_COIL, FULLCOIL_PREMIUM',
+                'PRICMSTR12' => 'FCL_PREMIUM'
+            ];
+
             $conn->beginTransaction();
 
-            if ($input['record_status'] === 'New Record') {
-                $sqlM1 = "SELECT * FROM PRICMSTR1 
-                          WHERE RTRIM(LTRIM(PRICE_PERIOD)) = :master 
-                            AND RTRIM(LTRIM(COIL_FROM)) = :coil 
-                            AND RTRIM(LTRIM(CSTMSPPL_ID)) = :cust";
-                $stmtM1 = $conn->prepare($sqlM1);
-                $stmtM1->execute([
-                    ':master' => $master_period, 
-                    ':coil'   => $coil, 
-                    ':cust'   => $cust
-                ]);
-                $m1 = $stmtM1->fetch(PDO::FETCH_ASSOC);
+            foreach ($target_customers as $target_cust) {
+                // ตรวจสอบว่ามี Record ของ Period นี้อยู่แล้วหรือไม่
+                $stmtChk = $conn->prepare("SELECT COUNT(*) FROM PRICMSTR1 
+                                           WHERE RTRIM(LTRIM(PRICE_PERIOD)) = ? 
+                                             AND RTRIM(LTRIM(COIL_FROM)) = ? 
+                                             AND RTRIM(LTRIM(CSTMSPPL_ID)) = ?");
+                $stmtChk->execute([$period, $coil, $target_cust]);
+                $exists = (int)$stmtChk->fetchColumn() > 0;
 
-                if (!$m1) {
-                    $conn->rollBack();
-                    echo json_encode(['status' => false, 'message' => "ไม่พบ Master Template ({$master_period}) สำหรับลูกค้ารายนี้ กรุณาสร้าง Master Template ก่อน"], JSON_UNESCAPED_UNICODE);
-                    exit();
-                }
+                if (!$exists) {
+                    // กรณียังไม่มีข้อมูลของบริษัทนี้ -> ดึง Master Template (9999 หรือ 5555) ของบริษัทนั้นมาสร้างใหม่
+                    $sqlM1 = "SELECT * FROM PRICMSTR1 
+                              WHERE RTRIM(LTRIM(PRICE_PERIOD)) = :master 
+                                AND RTRIM(LTRIM(COIL_FROM)) = :coil 
+                                AND RTRIM(LTRIM(CSTMSPPL_ID)) = :cust";
+                    $stmtM1 = $conn->prepare($sqlM1);
+                    $stmtM1->execute([
+                        ':master' => $master_period, 
+                        ':coil'   => $coil, 
+                        ':cust'   => $target_cust
+                    ]);
+                    $m1 = $stmtM1->fetch(PDO::FETCH_ASSOC);
 
-                $sqlIns = "INSERT INTO PRICMSTR1 (PRICE_PERIOD, COIL_FROM, CSTMSPPL_ID, LIFETIME_FROM, LIFETIME_TO, CURRENCY_ID, EXCHANGE_RATE, 
-                           LME_AVERAGE, INGOT_PREMIUM, INGOT_IMPORTDUTY, INGOT_FREIGHT, INGOT_MELTLOSS, PRODUCT_PACKING, 
-                           PRODUCT_FREIGHT, FUEL_SURCHARGE, REFUND_INTEREST, BASE_CONVERSIONCIRCLE, BASE_CONVERSIONSHEET, BASE_CONVERSIONCOIL) 
-                           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
-                $stmtIns = $conn->prepare($sqlIns);
-                $stmtIns->execute([
-                    $period, $coil, $cust,
-                    $d_from, $d_to, $curr,
-                    $exRate, $lme,
-                    round((float)($m1['INGOT_PREMIUM'] ?? 0), 2), round((float)($m1['INGOT_IMPORTDUTY'] ?? 0), 0),
-                    round((float)($m1['INGOT_FREIGHT'] ?? 0), 2), round((float)($m1['INGOT_MELTLOSS'] ?? 0), 0),
-                    round((float)($m1['PRODUCT_PACKING'] ?? 0), 2), round((float)($m1['PRODUCT_FREIGHT'] ?? 0), 2),
-                    round((float)($m1['FUEL_SURCHARGE'] ?? 0), 2), $refInt,
-                    round((float)($m1['BASE_CONVERSIONCIRCLE'] ?? 0), 2), round((float)($m1['BASE_CONVERSIONSHEET'] ?? 0), 2),
-                    round((float)($m1['BASE_CONVERSIONCOIL'] ?? 0), 2)
-                ]);
+                    if (!$m1) {
+                        $conn->rollBack();
+                        echo json_encode([
+                            'status' => false, 
+                            'message' => "ไม่พบ Master Template ({$master_period}) สำหรับลูกค้า {$target_cust} กรุณาสร้าง Master Template ให้ครบก่อน"
+                        ], JSON_UNESCAPED_UNICODE);
+                        exit();
+                    }
 
-                $tables = [
-                    'PRICMSTR2'  => 'ALLOY, ALLOY_PREMIUM',
-                    'PRICMSTR3'  => 'ALLOY, TEMPER, TEMPER_PREMIUM',
-                    'PRICMSTR4'  => 'ALLOY, SURFACE_GRADE, SG_PREMIUM',
-                    'PRICMSTR5'  => 'METALLURGICAL_GRADE, MG_PREMIUM',
-                    'PRICMSTR6'  => 'THICKNESS_FROM, THICKNESS_TO, THICKNESS_PREMIUM',
-                    'PRICMSTR7'  => 'PRODUCT_ID, DIAMETER_FROM, DIAMETER_TO, DIAMETER_PREMIUM',
-                    'PRICMSTR8'  => 'LENGTH_FROM, LENGTH_TO, LENGTH_PREMIUM',
-                    'PRICMSTR9'  => 'QUANTITY_FROM, QUANTITY_TO, QUANTITY_PREMIUM',
-                    'PRICMSTR10' => 'TOLERANCE_FROM, TOLERANCE_TO, TOLERANCE_PREMIUM',
-                    'PRICMSTR11' => 'FULL_COIL, FULLCOIL_PREMIUM',
-                    'PRICMSTR12' => 'FCL_PREMIUM'
-                ];
+                    $sqlIns = "INSERT INTO PRICMSTR1 (PRICE_PERIOD, COIL_FROM, CSTMSPPL_ID, LIFETIME_FROM, LIFETIME_TO, CURRENCY_ID, EXCHANGE_RATE, 
+                               LME_AVERAGE, INGOT_PREMIUM, INGOT_IMPORTDUTY, INGOT_FREIGHT, INGOT_MELTLOSS, PRODUCT_PACKING, 
+                               PRODUCT_FREIGHT, FUEL_SURCHARGE, REFUND_INTEREST, BASE_CONVERSIONCIRCLE, BASE_CONVERSIONSHEET, BASE_CONVERSIONCOIL) 
+                               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+                    $stmtIns = $conn->prepare($sqlIns);
+                    $stmtIns->execute([
+                        $period, $coil, $target_cust,
+                        $d_from, $d_to, $curr,
+                        $exRate, $lme,
+                        round((float)($m1['INGOT_PREMIUM'] ?? 0), 2), round((float)($m1['INGOT_IMPORTDUTY'] ?? 0), 0),
+                        round((float)($m1['INGOT_FREIGHT'] ?? 0), 2), round((float)($m1['INGOT_MELTLOSS'] ?? 0), 0),
+                        round((float)($m1['PRODUCT_PACKING'] ?? 0), 2), round((float)($m1['PRODUCT_FREIGHT'] ?? 0), 2),
+                        round((float)($m1['FUEL_SURCHARGE'] ?? 0), 2), $refInt,
+                        round((float)($m1['BASE_CONVERSIONCIRCLE'] ?? 0), 2), round((float)($m1['BASE_CONVERSIONSHEET'] ?? 0), 2),
+                        round((float)($m1['BASE_CONVERSIONCOIL'] ?? 0), 2)
+                    ]);
 
-                foreach ($tables as $tbl => $cols) {
-                    $sqlCopy = "INSERT INTO {$tbl} (PRICE_PERIOD, COIL_FROM, CSTMSPPL_ID, {$cols})
-                                SELECT :new_period, COIL_FROM, CSTMSPPL_ID, {$cols}
-                                FROM {$tbl} 
-                                WHERE RTRIM(LTRIM(PRICE_PERIOD)) = :master 
-                                  AND RTRIM(LTRIM(COIL_FROM)) = :coil 
-                                  AND RTRIM(LTRIM(CSTMSPPL_ID)) = :cust";
-                    $stmtCopy = $conn->prepare($sqlCopy);
-                    $stmtCopy->execute([
-                        ':new_period' => $period,
-                        ':master'     => $master_period,
-                        ':coil'       => $coil,
-                        ':cust'       => $cust
+                    // คัดลอก Premiums (PRICMSTR2 - PRICMSTR12) ของบริษัทนั้นๆ
+                    foreach ($tables as $tbl => $cols) {
+                        $sqlCopy = "INSERT INTO {$tbl} (PRICE_PERIOD, COIL_FROM, CSTMSPPL_ID, {$cols})
+                                    SELECT :new_period, COIL_FROM, CSTMSPPL_ID, {$cols}
+                                    FROM {$tbl} 
+                                    WHERE RTRIM(LTRIM(PRICE_PERIOD)) = :master 
+                                      AND RTRIM(LTRIM(COIL_FROM)) = :coil 
+                                      AND RTRIM(LTRIM(CSTMSPPL_ID)) = :cust";
+                        $stmtCopy = $conn->prepare($sqlCopy);
+                        $stmtCopy->execute([
+                            ':new_period' => $period,
+                            ':master'     => $master_period,
+                            ':coil'       => $coil,
+                            ':cust'       => $target_cust
+                        ]);
+                    }
+                } else {
+                    // กรณีมีข้อมูลอยู่แล้ว -> ทำการ Update ข้อมูลหลักให้ตรงกัน
+                    $sqlUpd = "UPDATE PRICMSTR1 
+                               SET LIFETIME_FROM = ?, LIFETIME_TO = ?, CURRENCY_ID = ?, EXCHANGE_RATE = ?, LME_AVERAGE = ?, REFUND_INTEREST = ? 
+                               WHERE RTRIM(LTRIM(PRICE_PERIOD)) = ? 
+                                 AND RTRIM(LTRIM(COIL_FROM)) = ? 
+                                 AND RTRIM(LTRIM(CSTMSPPL_ID)) = ?";
+                    $stmtUpd = $conn->prepare($sqlUpd);
+                    $stmtUpd->execute([
+                        $d_from, $d_to, $curr,
+                        $exRate, $lme, $refInt,
+                        $period, $coil, $target_cust
                     ]);
                 }
-            } else {
-                $sqlUpd = "UPDATE PRICMSTR1 
-                           SET LIFETIME_FROM = ?, LIFETIME_TO = ?, CURRENCY_ID = ?, EXCHANGE_RATE = ?, LME_AVERAGE = ?, REFUND_INTEREST = ? 
-                           WHERE RTRIM(LTRIM(PRICE_PERIOD)) = ? 
-                             AND RTRIM(LTRIM(COIL_FROM)) = ? 
-                             AND RTRIM(LTRIM(CSTMSPPL_ID)) = ?";
-                $stmtUpd = $conn->prepare($sqlUpd);
-                $stmtUpd->execute([
-                    $d_from, $d_to, $curr,
-                    $exRate, $lme, $refInt,
-                    $period, $coil, $cust
-                ]);
             }
 
             $conn->commit();
-            echo json_encode(['status' => true, 'message' => 'Price saved successfully'], JSON_UNESCAPED_UNICODE);
+            $msg = count($target_customers) > 1 
+                ? 'บันทึกข้อมูลราคาสำหรับกลุ่มลูกค้า ' . implode(', ', $target_customers) . ' เรียบร้อยแล้ว' 
+                : 'Price saved successfully';
+            echo json_encode(['status' => true, 'message' => $msg], JSON_UNESCAPED_UNICODE);
             break;
 
         case 'delete_price':

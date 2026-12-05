@@ -700,48 +700,115 @@ function numberWithCommas(x) {
 }
 
 // =========================================================================
-// 1. ฟังก์ชันกดปุ่ม "🔗 ผูก Job" -> ขึ้น Pop-up ให้กรอก Job Order
+// 1. ฟังก์ชันกดปุ่ม "🔗 ผูก Job" -> ดึงรายการ Job ที่สเปกตรงกันมาให้เลือก
 // =========================================================================
 function bind_job_action(prod_no) {
+    // แสดง Loading ระหว่างดึงรายการ Job Order
     Swal.fire({
-        title: '<span style="font-size:26px; font-weight:900; color:#0f172a;">🔗 ผูก Job Order กับ สินค้า</span>',
-        html: `
-            <style>
-                .swal-bind-input { font-size: 20px !important; font-weight: 700 !important; height: 50px !important; text-align: center; text-transform: uppercase; }
-                .swal-btn-confirm { font-size: 20px !important; font-weight: 800 !important; padding: 12px 28px !important; border-radius: 8px !important; }
-                .swal-btn-cancel { font-size: 20px !important; font-weight: 800 !important; padding: 12px 28px !important; border-radius: 8px !important; }
-            </style>
-            <div style="text-align: left; font-size: 18px; font-weight: 700; color: #1e293b; margin-bottom: 15px;">
-                <div style="background:#f1f5f9; padding:12px 16px; border-radius:8px; border:2px solid #cbd5e1; margin-bottom:15px;">
-                    <strong>Product No:</strong> <span style="color:#2563eb;">${prod_no}</span>
-                </div>
-                <label for="swal_input_job" style="display:block; margin-bottom:8px;">กรุณากรอก Job Order ที่ต้องการผูก:</label>
-                <input id="swal_input_job" class="form-control swal-bind-input" placeholder="เช่น JB-26-3463" oninput="this.value = this.value.toUpperCase()"/>
-            </div>
-        `,
-        width: '600px',
-        icon: 'info',
-        showCancelButton: true,
-        confirmColor: '#2563eb',
-        cancelColor: '#64748b',
-        confirmButtonText: 'ตรวจสอบยอด (Preview)',
-        cancelButtonText: 'ยกเลิก',
-        customClass: {
-            confirmButton: 'swal-btn-confirm',
-            cancelButton: 'swal-btn-cancel'
-        },
-        preConfirm: () => {
-            const jobNo = document.getElementById('swal_input_job').value.trim();
-            if (!jobNo) {
-                Swal.showValidationMessage('กรุณากรอก Job Order ก่อนทำรายการ');
+        title: '<span style="font-size:24px; font-weight:800;">กำลังค้นหา Job Order...</span>',
+        text: 'กำลังตรวจสอบสเปกสินค้าและดึงรายการ Job Order ที่เปิดใช้งาน (OP)',
+        allowOutsideClick: false,
+        didOpen: () => { Swal.showLoading(); }
+    });
+
+    $.ajax({
+        url: 'model/get_available_jobs.php',
+        type: 'POST',
+        data: { product_no: prod_no },
+        dataType: 'json',
+        success: function(res) {
+            if (res.status !== 'success') {
+                Swal.fire({
+                    icon: 'error',
+                    title: '<span style="font-size:24px; font-weight:800;">เกิดข้อผิดพลาด!</span>',
+                    html: `<span style="font-size:18px; font-weight:700; color:#ef4444;">${res.message}</span>`
+                });
+                return;
             }
-            return jobNo;
-        }
-    }).then((result) => {
-        if (result.isConfirmed) {
-            const inputJobNo = result.value;
-            // เมื่อกรอก Job Order แล้ว สั่งดึง Preview Before / Add / After
-            get_bind_preview_action(prod_no, inputJobNo);
+
+            const jobs = res.jobs;
+            const spec = res.spec;
+
+            // กรณีไม่พบ Job Order ที่ตรงกับสเปกของ Product No นี้
+            if (!jobs || jobs.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: '<span style="font-size:24px; font-weight:800;">ไม่พบ Job Order ที่ตรงกัน</span>',
+                    html: `
+                        <div style="font-size:16px; text-align:left; background:#f8fafc; padding:12px; border-radius:8px; border:1px solid #cbd5e1;">
+                            ไม่พบ Job สถานะ <b>OP</b> ที่มีสเปกตรงกับ <b>${prod_no}</b>:<br>
+                            • Alloy: <b>${spec.ALLOY || '-'}</b> | Surface: <b>${spec.SURFACE_GRADE || '-'}</b> | Met: <b>${spec.METALLURGICAL_GRADE || '-'}</b><br>
+                            • Size: <b>${spec.THICKNESS} x ${spec.WIDTH} x ${spec.LENGTH}</b><br>
+                            • Model: <b>${spec.PRODUCT_ID || '-'} / ${spec.PRODUCT_MODEL || '-'}</b>
+                        </div>
+                    `,
+                    confirmButtonText: 'ปิดหน้าต่าง'
+                });
+                return;
+            }
+
+            // สร้างตัวเลือก <option> สำหรับ Dropdown
+            let optionsHtml = `<option value="">-- กรุณาเลือก Job Order (${jobs.length} รายการ) --</option>`;
+            jobs.forEach(j => {
+                let jobNo = (j.JOB_ORDER || '').trim();
+                let soNo  = (j.SALEORDER_NO || '-').trim();
+                let soItm = (j.SALEORDER_ITEM || '-').trim();
+                optionsHtml += `<option value="${jobNo}">${jobNo} (SO: ${soNo} / Item: ${soItm})</option>`;
+            });
+
+            // แสดง Pop-up พร้อม Dropdown ให้เลือก
+            Swal.fire({
+                title: '<span style="font-size:26px; font-weight:900; color:#0f172a;">🔗 ผูก Job Order กับ สินค้า</span>',
+                html: `
+                    <style>
+                        .swal-bind-select { font-size: 18px !important; font-weight: 700 !important; height: 50px !important; border: 2px solid #94a3b8 !important; border-radius: 8px !important; }
+                        .swal-btn-confirm { font-size: 20px !important; font-weight: 800 !important; padding: 12px 28px !important; border-radius: 8px !important; }
+                        .swal-btn-cancel { font-size: 20px !important; font-weight: 800 !important; padding: 12px 28px !important; border-radius: 8px !important; }
+                    </style>
+                    <div style="text-align: left; font-size: 18px; font-weight: 700; color: #1e293b; margin-bottom: 15px;">
+                        <div style="background:#f1f5f9; padding:12px 16px; border-radius:8px; border:2px solid #cbd5e1; margin-bottom:15px;">
+                            <div><strong>Product No:</strong> <span style="color:#2563eb;">${prod_no}</span></div>
+                            <div style="font-size:14px; color:#475569; margin-top:4px;">
+                                สเปก: ${spec.ALLOY} | ${spec.SURFACE_GRADE} | ${spec.METALLURGICAL_GRADE} | ${spec.THICKNESS}x${spec.WIDTH}x${spec.LENGTH} | ${spec.PRODUCT_ID} (${spec.PRODUCT_MODEL})
+                            </div>
+                        </div>
+                        <label for="swal_select_job" style="display:block; margin-bottom:8px;">กรุณาเลือก Job Order ที่ต้องการผูก:</label>
+                        <select id="swal_select_job" class="form-control swal-bind-select">
+                            ${optionsHtml}
+                        </select>
+                    </div>
+                `,
+                width: '680px',
+                icon: 'info',
+                showCancelButton: true,
+                confirmButtonColor: '#2563eb',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'ตรวจสอบยอด (Preview)',
+                cancelButtonText: 'ยกเลิก',
+                customClass: {
+                    confirmButton: 'swal-btn-confirm',
+                    cancelButton: 'swal-btn-cancel'
+                },
+                preConfirm: () => {
+                    const jobNo = document.getElementById('swal_select_job').value.trim();
+                    if (!jobNo) {
+                        Swal.showValidationMessage('กรุณาเลือก Job Order ก่อนทำรายการ');
+                    }
+                    return jobNo;
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const selectedJobNo = result.value;
+                    get_bind_preview_action(prod_no, selectedJobNo);
+                }
+            });
+        },
+        error: function(xhr, status, error) {
+            Swal.fire({
+                icon: 'error',
+                title: '<span style="font-size:24px; font-weight:800;">เชื่อมต่อระบบไม่สำเร็จ</span>',
+                html: `<span style="font-size:18px; font-weight:700;">${error}</span>`
+            });
         }
     });
 }
