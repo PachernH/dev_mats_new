@@ -166,7 +166,7 @@ if (!$is_authorized) {
                         <span class="icon-bar"></span>
                         <span class="icon-bar"></span>
                     </button>
-                    <a class="navbar-brand" href="#" style="font-weight:700; color:#0f766e;">EDI LME 3-Month & Cash Upload (LME3MNTH1)</a>
+                    <a class="navbar-brand" href="#" style="font-weight:700; color:#0f766e;">EDI LME 3-Month & Cash Upload</a>
                 </div>
                 <?php include 'include/navbar.php';?>
             </div>
@@ -198,9 +198,6 @@ if (!$is_authorized) {
                         <svg width="22" height="22" fill="none" stroke="#0f766e" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
                         นำเข้าข้อมูลราคาโลหะ LME จากไฟล์ Excel 
                     </h3>
-                    <a href="model/api_edi_lme_upload.php?action=template" style="font-size:12.5px; color:#0f766e; text-decoration:underline; font-weight:600;">
-                        📥 ดาวน์โหลดไฟล์ตัวอย่างหัวคอลัมน์มาตรฐาน
-                    </a>
                 </div>
 
                 <!-- เลือกรูปแบบการ Upload: LME3M หรือ LMECASH -->

@@ -7,7 +7,18 @@ function sendJson(array $payload): void {
     if (ob_get_length()) {
         ob_clean();
     }
-    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    $flags = JSON_UNESCAPED_UNICODE;
+    if (defined('JSON_INVALID_UTF8_SUBSTITUTE')) {
+        $flags |= JSON_INVALID_UTF8_SUBSTITUTE;
+    }
+    $json = json_encode($payload, $flags);
+    if ($json === false) {
+        $json = json_encode([
+            'success' => false,
+            'message' => 'JSON Encode Error: ' . json_last_error_msg()
+        ], JSON_UNESCAPED_UNICODE);
+    }
+    echo $json;
     exit();
 }
 
@@ -16,18 +27,29 @@ if (!isset($_SESSION['ID'])) {
 }
 
 try {
-    include '../function_mats.php';
-    include '../dbcon_mats-new.php';
-
-    require_once 'EdiOrderModel.php';
-
     global $conn;
-    if (!$conn) {
-        throw new Exception('ไม่พบการเชื่อมต่อฐานข้อมูล ($conn) ใน function_mats.php');
+    $dbPaths = [
+        __DIR__ . '/../dbcon_mats-new.php',
+        __DIR__ . '/../include/dbcon_mats-new.php',
+        __DIR__ . '/../function_mats.php'
+    ];
+    foreach ($dbPaths as $path) {
+        if (file_exists($path)) {
+            include_once $path;
+            if (isset($conn) && ($conn instanceof PDO)) {
+                break;
+            }
+        }
     }
+
+    if (!isset($conn) || !($conn instanceof PDO)) {
+        throw new Exception('ไม่สามารถเชื่อมต่อฐานข้อมูล MATS-NEWII ($conn) ได้ กรุณาตรวจสอบไฟล์ dbcon_mats-new.php');
+    }
+
+    require_once __DIR__ . '/EdiOrderModel.php';
     $ediModel = new EdiOrderModel($conn);
 } catch (Throwable $e) {
-    sendJson(['success' => false, 'message' => 'เกิดข้อผิดพลาดขณะโหลดระบบหลังบ้าน: ' . $e->getMessage()]);
+    sendJson(['success' => false, 'message' => 'เกิดข้อผิดพลาดขณะเชื่อมต่อระบบ: ' . $e->getMessage()]);
 }
 
 $userOperate = $_SESSION['ID'];
@@ -39,10 +61,7 @@ if (empty($action)) {
     $action = $jsonInput['action'] ?? '';
 }
 
-// =========================================================================
-// ACTIONS สำหรับหน้า AUTO_EDI (CSV ลูกค้า MILO - load_edi_data_mats.php)
-// =========================================================================
-
+// 1. ดาวน์โหลดไฟล์ต้นแบบ CSV (Auto EDI)
 if ($action === 'template') {
     if (ob_get_length()) ob_clean();
     header('Content-Type: text/csv; charset=utf-8');
@@ -62,6 +81,7 @@ if ($action === 'template') {
     exit();
 }
 
+// 2. อ่านไฟล์ CSV และตรวจสอบราคาจาก PRICMSTR1-12
 if ($action === 'validate') {
     $uploadDate = $_POST['upload_date'] ?? date('Y-m-d');
     if (!isset($_FILES['csv_file']) || $_FILES['csv_file']['error'] !== UPLOAD_ERR_OK) {
@@ -82,11 +102,21 @@ if ($action === 'validate') {
             sendJson(['success' => false, 'message' => 'ไม่พบข้อมูลภายในไฟล์ CSV']);
         }
 
+        // ดักจับไฟล์ผิดประเภท: หากมีหัวคอลัมน์เฉพาะของ Manual ให้แจ้งเตือนทันที
+        $upperFirst = strtoupper($firstLine);
+        if (strpos($upperFirst, 'MATERIAL_IN') !== false || strpos($upperFirst, 'LMETYPE') !== false || strpos($upperFirst, 'CTM2_LMETPE') !== false) {
+            fclose($handle);
+            sendJson(['success' => false, 'message' => 'ไฟล์นี้เป็นรูปแบบ Manual กรุณาไปอัปโหลดที่เมนู "Manual EDI Upload" ครับ']);
+        }
+
         $delimiter = (substr_count($firstLine, ';') > substr_count($firstLine, ',')) ? ';' : ',';
         rewind($handle);
         if ($bom === "\xEF\xBB\xBF") fread($handle, 3);
 
-        $rows = []; $summary = ['total' => 0, 'valid' => 0, 'price_mismatch' => 0, 'duplicate' => 0, 'error' => 0]; $rowNum = 0;
+        $rows = [];
+        $summary = ['total' => 0, 'valid' => 0, 'price_mismatch' => 0, 'duplicate' => 0, 'error' => 0];
+        $rowNum = 0;
+
         while (($col = fgetcsv($handle, 0, $delimiter)) !== false) {
             $rowNum++;
             if (empty($col) || (count($col) === 1 && trim($col[0]) === '')) continue;
@@ -112,6 +142,7 @@ if ($action === 'validate') {
     }
 }
 
+// 3. ตรวจสอบซ้ำหลังแก้ไขบนหน้าเว็บ
 if ($action === 'revalidate') {
     try {
         $uploadDate = $jsonInput['upload_date'] ?? date('Y-m-d');
@@ -133,16 +164,17 @@ if ($action === 'revalidate') {
     }
 }
 
+// 4. บันทึกลง EDIORDER1 (AUTO_EDI)
 if ($action === 'commit') {
     $uploadDate   = $jsonInput['upload_date'] ?? date('Y-m-d');
     $overwriteDup = $jsonInput['overwrite_dup'] ?? true;
     $rows         = $jsonInput['rows'] ?? [];
     try {
-        $result = $ediModel->saveBatchOrders($rows, $uploadDate, $overwriteDup, $userOperate);
-        $pending = $ediModel->getPendingEdiOrders($uploadDate, 'AUTO_EDI');
+        $result  = $ediModel->saveBatchOrders($rows, $uploadDate, $overwriteDup, $userOperate);
+        $pending = $ediModel->getPendingEdiOrders($uploadDate);
         sendJson([
-            'success' => true,
-            'message' => "บันทึกลง EDIORDER1 สำเร็จ! (เพิ่มใหม่: {$result['inserted']} รายการ, อัปเดตทับ: {$result['updated']} รายการ)",
+            'success'       => true,
+            'message'       => "บันทึกลง EDIORDER1 สำเร็จ! (เพิ่มใหม่: {$result['inserted']} รายการ, อัปเดตทับ: {$result['updated']} รายการ)",
             'pending_count' => count($pending),
             'pending_rows'  => $pending
         ]);
@@ -151,70 +183,11 @@ if ($action === 'commit') {
     }
 }
 
-// =========================================================================
-// ACTIONS สำหรับหน้า MANUAL_EXCEL (ไฟล์ .xlsx - load_edi_manual_mats.php)
-// =========================================================================
-
-if ($action === 'validate_manual') {
-    $uploadDate = $_POST['upload_date'] ?? date('Y-m-d');
-    if (!isset($_FILES['excel_file']) || $_FILES['excel_file']['error'] !== UPLOAD_ERR_OK) {
-        sendJson(['success' => false, 'message' => 'ไม่พบไฟล์ Excel หรือไฟล์อัปโหลดมีปัญหา (Code: ' . ($_FILES['excel_file']['error'] ?? 'none') . ')']);
-    }
-    try {
-        $result = $ediModel->parseAndValidateManualExcel($_FILES['excel_file']['tmp_name'], $uploadDate);
-        sendJson(['success' => true, 'summary' => $result['summary'], 'rows' => $result['rows']]);
-    } catch (Throwable $e) {
-        sendJson(['success' => false, 'message' => 'อ่านไฟล์ Excel ไม่สำเร็จ: ' . $e->getMessage()]);
-    }
-}
-
-if ($action === 'revalidate_manual') {
-    try {
-        $uploadDate = $jsonInput['upload_date'] ?? date('Y-m-d');
-        $inputRows  = $jsonInput['rows'] ?? [];
-        $rows = []; $summary = ['total' => 0, 'valid' => 0, 'duplicate' => 0, 'error' => 0];
-
-        foreach ($inputRows as $r) {
-            $summary['total']++;
-            $validated = $ediModel->validateManualRow($r, $uploadDate);
-            if ($validated['status'] === 'ERROR') $summary['error']++;
-            elseif ($validated['status'] === 'DUPLICATE') $summary['duplicate']++;
-            else $summary['valid']++;
-            $rows[] = $validated;
-        }
-        sendJson(['success' => true, 'summary' => $summary, 'rows' => $rows]);
-    } catch (Throwable $e) {
-        sendJson(['success' => false, 'message' => 'ตรวจสอบซ้ำไม่สำเร็จ: ' . $e->getMessage()]);
-    }
-}
-
-if ($action === 'commit_manual') {
-    $uploadDate   = $jsonInput['upload_date'] ?? date('Y-m-d');
-    $overwriteDup = $jsonInput['overwrite_dup'] ?? true;
-    $rows         = $jsonInput['rows'] ?? [];
-    try {
-        $result = $ediModel->saveManualBatchOrders($rows, $uploadDate, $overwriteDup, $userOperate);
-        $pending = $ediModel->getPendingEdiOrders($uploadDate, 'MANUAL_EXCEL');
-        sendJson([
-            'success' => true,
-            'message' => "บันทึกลง EDIORDER1 สำเร็จ! (เพิ่มใหม่: {$result['inserted']} รายการ, อัปเดตทับ: {$result['updated']} รายการ)",
-            'pending_count' => count($pending),
-            'pending_rows'  => $pending
-        ]);
-    } catch (Throwable $e) {
-        sendJson(['success' => false, 'message' => 'เกิดข้อผิดพลาด ระบบยกเลิกการบันทึกทั้งหมด: ' . $e->getMessage()]);
-    }
-}
-
-// =========================================================================
-// SHARED ACTIONS: ดูรายการค้าง (OP) และสร้าง SO / Job Order
-// =========================================================================
-
+// 5. ดึงรายการ Auto EDI สถานะ OP ที่ค้างสร้าง SO / Job
 if ($action === 'get_pending') {
     try {
         $uploadDate = $_GET['upload_date'] ?? $_POST['upload_date'] ?? date('Y-m-d');
-        $source     = $_GET['source'] ?? $_POST['source'] ?? '';
-        $pending    = $ediModel->getPendingEdiOrders($uploadDate, $source);
+        $pending    = $ediModel->getPendingEdiOrders($uploadDate);
         sendJson([
             'success'       => true,
             'pending_count' => count($pending),
@@ -225,11 +198,11 @@ if ($action === 'get_pending') {
     }
 }
 
+// 6. สร้าง Sale Order & Job Order (Auto EDI)
 if ($action === 'gen_so_job') {
     $uploadDate = $jsonInput['upload_date'] ?? date('Y-m-d');
-    $source     = $jsonInput['source'] ?? '';
     try {
-        $generated = $ediModel->generateSoAndJob($uploadDate, $userOperate, $source);
+        $generated = $ediModel->generateSoAndJob($uploadDate, $userOperate);
         sendJson([
             'success'   => true,
             'message'   => 'สร้าง Sale Order และ Job Order สำเร็จทั้งหมด ' . count($generated) . ' รายการ!',
