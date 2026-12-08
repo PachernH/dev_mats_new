@@ -384,15 +384,15 @@ $is_authorized = ($group_func === 'IT-MANAGER' || $group_func === 'FN-MANAGER' |
                     </div>
                     <ul class="nested <?php echo in_array($menu, ['f_data', 'q_data']) ? 'active' : '' ?>">
                         <li class="<?php echo ($menu == "f_data") ? "active" : "" ?>">
-                            <a href="template_mats.php">
+                            <a href="form_module_mats.php">
                                 <svg class="dot-icon" viewBox="0 0 512 512"><circle cx="256" cy="256" r="256"/></svg>
-                                <p>Form</p>
+                                <p>Form Module</p>
                             </a>
                         </li>
                         <li class="<?php echo ($menu == "q_data") ? "active" : "" ?>">
-                            <a href="template_mats.php">
+                            <a href="query_module_mats.php">
                                 <svg class="dot-icon" viewBox="0 0 512 512"><circle cx="256" cy="256" r="256"/></svg>
-                                <p>Query</p>
+                                <p>Query Module</p>
                             </a>
                         </li>
                     </ul>

@@ -162,6 +162,18 @@ try {
     $logStmt->execute([$gr_no_param]);
     $logs = $logStmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (Exception $e) {}
+
+
+// ดึงรายการ Zone ของแผนก WH
+$zones = [];
+try {
+    $zoneSql = "SELECT l.LOCA_ID, l.DESCRIPTION 
+                FROM LOCAMSTR1 AS l 
+                WHERE l.DEPARTMENT = 'WH' 
+                ORDER BY l.LOCA_ID ASC";
+    $zoneStmt = $conn->query($zoneSql);
+    $zones = $zoneStmt->fetchAll(PDO::FETCH_ASSOC);
+} catch (Exception $e) {}
 ?>
 <!doctype html>
 <html lang="th">
@@ -341,9 +353,17 @@ try {
                                     <label style="font-size:12px; font-weight:700; color:#64748b;">ZONE (โซนลาน) *</label>
                                     <select class="form-control-minimal" name="zone" required>
                                         <option value="">-- เลือก Zone --</option>
-                                        <option value="Zone A" <?php echo (isset($_SESSION['last_zone']) && $_SESSION['last_zone'] == 'Zone A') ? 'selected' : ''; ?>>Zone A (ลานอะลูมิเนียม)</option>
-                                        <option value="Zone B" <?php echo (isset($_SESSION['last_zone']) && $_SESSION['last_zone'] == 'Zone B') ? 'selected' : ''; ?>>Zone B (ลานสแครป)</option>
-                                        <option value="Zone C" <?php echo (isset($_SESSION['last_zone']) && $_SESSION['last_zone'] == 'Zone C') ? 'selected' : ''; ?>>Zone C (ลานรอตรวจสอบ)</option>
+                                        <?php foreach ($zones as $z): ?>
+                                            <?php
+                                                $locaId = trim((string)($z['LOCA_ID'] ?? ''));
+                                                $desc   = trim((string)($z['DESCRIPTION'] ?? ''));
+                                                $label  = $desc !== '' ? ($locaId . ' (' . $desc . ')') : $locaId;
+                                                $isSelected = (isset($_SESSION['last_zone']) && $_SESSION['last_zone'] === $locaId) ? 'selected' : '';
+                                            ?>
+                                            <option value="<?php echo htmlspecialchars($locaId, ENT_QUOTES, 'UTF-8'); ?>" <?php echo $isSelected; ?>>
+                                                <?php echo htmlspecialchars($label, ENT_QUOTES, 'UTF-8'); ?>
+                                            </option>
+                                        <?php endforeach; ?>
                                     </select>
                                 </div>
                                 <div class="col-md-6 filter-item">
