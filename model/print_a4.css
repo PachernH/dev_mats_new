@@ -1,0 +1,189 @@
+/* ตั้งค่าหน้ากระดาษสำหรับสั่งพิมพ์ */
+@page {
+    size: A4 landscape;
+    margin: 6mm 6mm 6mm 6mm;
+}
+
+@media print {
+    html, body {
+        background: #fff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+    }
+    .no-print, .sidebar, .navbar, .footer {
+        display: none !important;
+    }
+    .wrapper, .main-panel, .content, .container-fluid, .preview-scroll-wrapper {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        float: none !important;
+        position: static !important;
+        overflow: visible !important;
+    }
+    .sheet-container {
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+    thead {
+        display: table-header-group;
+    }
+    tr, tbody.item-group {
+        page-break-inside: avoid;
+    }
+}
+
+/* ขยายพื้นที่กระดาษให้เต็มกรอบสีแดง 100% (เท่ากับกล่อง Filter ด้านบน) */
+.sheet-container {
+    width: 100%;
+    min-width: 1050px; /* ป้องกันตารางบีบตัวเกินไปหากย่อหน้าต่างเล็ก */
+    min-height: 195mm;
+    background: #ffffff;
+    margin: 0 0 20px 0;
+    padding: 20px 24px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    font-family: Arial, Helvetica, sans-serif;
+    color: #000;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+/* ส่วนหัวเอกสาร */
+.cert-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+}
+.cert-company {
+    font-size: 15px;
+    font-weight: bold;
+    letter-spacing: 0.2px;
+}
+.cert-title {
+    font-size: 13.5px;
+    font-weight: bold;
+    margin-top: 2px;
+}
+.cert-sub-address {
+    font-size: 9.5px;
+    margin-top: 2px;
+    line-height: 1.35;
+}
+
+.cert-meta-table {
+    font-size: 10.5px;
+    border-collapse: collapse;
+    min-width: 210px;
+}
+.cert-meta-table td {
+    padding: 1px 4px;
+    white-space: nowrap;
+    color: #000 !important;
+}
+.cert-meta-table td.meta-label {
+    font-weight: bold;
+    text-align: left;
+    padding-right: 12px;
+}
+
+/* กล่องข้อมูลลูกค้า */
+.customer-box {
+    font-size: 10.5px;
+    margin-bottom: 8px;
+    line-height: 1.4;
+}
+.customer-grid-2col {
+    display: flex;
+    border: 1px solid #000;
+    margin-bottom: 8px;
+    font-size: 10px;
+}
+.customer-grid-2col > div {
+    width: 50%;
+    padding: 5px 8px;
+}
+.customer-grid-2col > div:first-child {
+    border-right: 1px solid #000;
+}
+
+/* ตารางข้อมูลหลัก ขยายเต็มพื้นที่ 100% ของกล่อง */
+table.mc-table {
+    width: 100%;
+    max-width: 100%;
+    border-collapse: collapse;
+    font-size: 8.5px; /* ขยายฟอนต์ให้อ่านง่ายขึ้นตามความกว้างที่เพิ่มขึ้น */
+    text-align: center;
+    table-layout: auto;
+}
+table.mc-table th,
+table.mc-table td {
+    border: 1px solid #000;
+    padding: 3px 2px;
+    vertical-align: middle;
+    word-wrap: break-word;
+    line-height: 1.2;
+}
+table.mc-table th {
+    font-weight: bold;
+    background-color: #fff;
+    font-size: 8px;
+}
+table.mc-table td.text-left {
+    text-align: left;
+}
+table.mc-table td.text-right {
+    text-align: right;
+}
+.origin-row td {
+    text-align: left !important;
+    font-size: 8px;
+    padding: 2px 6px;
+    background-color: #fafafa;
+}
+
+/* ส่วนท้ายและลายเซ็น */
+.cert-footer {
+    margin-top: 10px;
+    font-size: 9.5px;
+}
+.cert-remarks {
+    margin-bottom: 6px;
+    line-height: 1.35;
+}
+.cert-statement {
+    border-top: 1px solid #000;
+    border-bottom: 1px solid #000;
+    padding: 4px 0;
+    text-align: center;
+    font-size: 8.5px;
+    margin-bottom: 16px;
+}
+.sign-grid {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 30px;
+    font-size: 10px;
+}
+.sign-box {
+    width: 44%;
+}
+.sign-line {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+.sign-title {
+    text-align: center;
+    font-weight: bold;
+    margin-top: 14px;
+}

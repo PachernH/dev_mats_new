@@ -126,7 +126,12 @@ try {
         }
 
         // 4. คำนวณน้ำหนักต่อชิ้นและน้ำหนักแผ่นตัด
-        $weight_piece = calculateWeightPerPiece($product_id, $width, $length, $thickness, $area_size);
+        $calc_weight_piece = calculateWeightPerPiece($product_id, $width, $length, $thickness, $area_size);
+        $input_weight_piece = round((float)($input['weight_piece'] ?? 0), 4);
+
+        // หากคำนวณตามสูตรได้ > 0 ให้ใช้ค่าตามสูตร แต่ถ้าสูตรคืนค่า 0 ให้ใช้ค่าที่ผู้ใช้กรอกเอง
+        $weight_piece = ($calc_weight_piece > 0) ? $calc_weight_piece : $input_weight_piece;
+
         $cut_weight_piece = 0;
         if ($cut_width > 0) {
             $cut_weight_piece = ($cut_length > 0) 

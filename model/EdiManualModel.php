@@ -257,7 +257,7 @@ class EdiManualModel {
                 'lme_date'           => SimpleXlsxReader::parseExcelDate($getVal($r, ['CTM2_LMEDATE', 'LME_DATE'])),
                 'lme'                => round((float)$getVal($r, ['CTM2_ORDERLME', 'LME']), 2),
                 'mjp_date'           => SimpleXlsxReader::parseExcelDate($getVal($r, ['CTM2_MJPDATE', 'MJPDATE'])),
-                'coil_from'          => strtoupper($getVal($r, ['UseCoilForm', 'COIL_FROM']))
+                'coil_from'          => strtoupper($getVal($r, ['UseCoilForm', 'COIL_FROM', 'COIL FROM']))
             ];
 
             $res = $this->validateRow($mapped, $uploadDate);
@@ -376,7 +376,7 @@ class EdiManualModel {
             $messages[] = "กรุณาระบุ Schedule Date ให้ถูกต้อง";
         }
 
-        // 4. ตรวจสอบ Product & Part No (PRODMSTR1)
+        // 4. ใช้ค่า Product จาก Excel ตรงๆ (ไม่บังคับเปลี่ยน SH เป็น NC จาก PRODMSTR1)
         $productModel = '';
         $areaSize = 0.0;
         if ($product === 'CO') {
@@ -389,19 +389,16 @@ class EdiManualModel {
             $productModel = 'CIRCLE';
         } elseif ($product === 'WR') {
             $productModel = 'WRAP';
-        } elseif ($product === 'SH' || $product === 'NC') {
-            $stmtP = $this->pdo->prepare("SELECT PRODUCT_MODEL, AREA_SIZE FROM PRODMSTR1 WHERE CUSTOMER_PARTNO = ?");
-            $stmtP->execute([$custPartNo]);
-            if ($prodRow = $stmtP->fetch(PDO::FETCH_ASSOC)) {
-                $product = 'NC';
-                $productModel = $prodRow['PRODUCT_MODEL'] ?? '';
-                $areaSize = (float)($prodRow['AREA_SIZE'] ?? 0);
-            } else {
-                if ($product === 'SH') {
-                    $productModel = 'SHEET';
-                } else {
-                    $hasError = true;
-                    $messages[] = "ไม่พบ Customer Part No ($custPartNo) ใน PRODMSTR1 สำหรับสินค้า NC";
+        } elseif ($product === 'SH') {
+            $productModel = 'SHEET';
+        } elseif ($product === 'NC') {
+            $productModel = 'NC';
+            if ($custPartNo !== '') {
+                $stmtP = $this->pdo->prepare("SELECT PRODUCT_MODEL, AREA_SIZE FROM PRODMSTR1 WHERE CUSTOMER_PARTNO = ?");
+                $stmtP->execute([$custPartNo]);
+                if ($prodRow = $stmtP->fetch(PDO::FETCH_ASSOC)) {
+                    $productModel = $prodRow['PRODUCT_MODEL'] ?? 'NC';
+                    $areaSize = (float)($prodRow['AREA_SIZE'] ?? 0);
                 }
             }
         } else {
@@ -409,31 +406,14 @@ class EdiManualModel {
             $messages[] = "รหัส Product ($product) ไม่ถูกต้อง";
         }
 
-        // 5. กำหนด Coil From และตรวจสอบความสอดคล้องกับ Order Category + Material In
-        if (!in_array($coilFrom, ['MAL', 'MAT'])) {
-            $malAlloys = ['1050', '1070', '3003', '3004', '3105', '4006', '5052', '6061'];
-            $coilFrom  = in_array($alloy, $malAlloys) ? 'MAL' : 'MAT';
-        }
-
+        // 5. ตรวจสอบ Material In และดึง Coil From จาก Excel มาใช้ตรงๆ
         $validMatIn = ['NONE-BOI', 'BOI-IMP1', 'BOI-IMP2', 'BOI-GRS1', 'BOI-MAT1', 'BOI-MAT2'];
         if (!in_array($materialIn, $validMatIn)) {
             $hasError = true;
             $messages[] = "Material In ($materialIn) ไม่ถูกต้อง";
-        } else {
-            if (in_array($orderCategory, ['ORDR', 'ORD1', 'ORD2'])) {
-                if (in_array($materialIn, ['NONE-BOI', 'BOI-IMP1', 'BOI-IMP2']) && $coilFrom === 'MAT') {
-                    $hasError = true;
-                    $messages[] = "Order Category ($orderCategory), Material In ($materialIn) และ Coil From ($coilFrom) ไม่สอดคล้องกัน";
-                } elseif (in_array($materialIn, ['BOI-MAT1', 'BOI-MAT2', 'BOI-GRS1']) && $coilFrom !== 'MAT') {
-                    $hasError = true;
-                    $messages[] = "Order Category ($orderCategory), Material In ($materialIn) และ Coil From ($coilFrom) ไม่สอดคล้องกัน";
-                }
-            } elseif ($orderCategory === 'OVMI') {
-                if (in_array($materialIn, ['NONE-BOI', 'BOI-IMP1', 'BOI-IMP2'])) {
-                    $hasError = true;
-                    $messages[] = "OVMI ต้องใช้ Material In กลุ่ม BOI-MAT1/2 หรือ BOI-GRS1 เท่านั้น";
-                }
-            }
+        } elseif ($orderCategory === 'OVMI' && in_array($materialIn, ['NONE-BOI', 'BOI-IMP1', 'BOI-IMP2'])) {
+            $hasError = true;
+            $messages[] = "OVMI ต้องใช้ Material In กลุ่ม BOI-MAT1/2 หรือ BOI-GRS1 เท่านั้น";
         }
 
         if ($workProcess === '') {

@@ -47,9 +47,10 @@ $is_old_record = !empty($job_no_param);
         }
 
         .f-label {
-            font-size: 10.5px; font-weight: 700; color: #64748b; margin-bottom: 2px;
+            font-size: 10.5px; font-weight: 700; color: #1d4ed8; margin-bottom: 2px;
             letter-spacing: 0.3px; text-transform: uppercase; display: block;
         }
+
         .f-input {
             border: 1px solid #cbd5e1; border-radius: 4px;
             background-color: #ffffff; padding: 4px 6px;
@@ -506,10 +507,11 @@ $is_old_record = !empty($job_no_param);
                             </div>
 
                             <div class="row" style="margin-bottom: 6px;">
-                                <div class="col-xs-6">
-                                    <label class="f-label">Order Weight per Piece (kg)</label>
-                                    <input type="number" step="0.0001" id="weight_piece" class="f-input" style="font-weight:700; color:#047857;" readonly />
-                                </div>
+                            <div class="col-xs-6">
+                                <label class="f-label">Order Weight per Piece (kg)</label>
+                                <input type="number" step="0.0001" id="weight_piece" class="f-input" style="font-weight:700; color:#047857;" 
+                                    onchange="onManualWeightPieceChange()" readonly />
+                            </div>
                                 <div class="col-xs-3">
                                     <label class="f-label">Max Tol (%)</label>
                                     <input type="number" id="job_max_tolerance" class="f-input" value="10" onchange="recalculateJobTolerances()" />
@@ -723,6 +725,46 @@ function setDropdownValue(elemId, val, label) {
         opt.selected = true;
         select.appendChild(opt);
         select.value = cleanVal;
+    }
+}
+
+// ฟังก์ชันกลางสำหรับเช็กน้ำหนักตามสูตร
+function calcFormulaWeightPiece(prodId, w, l, th, areaSize) {
+    const density = 2.71;
+    if (w > 0 && th > 0) {
+        if (prodId === 'CC' || prodId === 'CR') {
+            return (((22 / 7 * (w * w)) / 4) * th / 1000000) * density;
+        } else if (prodId === 'SH' && l > 0) {
+            return (w * l * th / 1000000) * density;
+        } else if (prodId === 'NC' && areaSize > 0) {
+            return (areaSize * th / 1000000) * density;
+        }
+    }
+    return 0;
+}
+
+// ฟังก์ชันอัปเดตสถานะล็อก/ปลดล็อกช่อง weight_piece
+function updateWeightPieceLockState() {
+    const prodId = (document.getElementById("product_id").value || '').substring(0, 2).toUpperCase();
+    const w = parseFloat(document.getElementById("width").value) || 0;
+    const l = parseFloat(document.getElementById("length").value) || 0;
+    const th = parseFloat(document.getElementById("thickness").value) || 0;
+    const areaSize = parseFloat(document.getElementById("area_size").value) || 0;
+
+    const formulaWp = calcFormulaWeightPiece(prodId, w, l, th, areaSize);
+    const wpInput = document.getElementById("weight_piece");
+
+    // ถ้าคำนวณตามสูตรได้ > 0 ให้ล็อกช่อง แต่ถ้าได้ 0 ให้ปลดล็อกเพื่อกรอกเองได้
+    wpInput.readOnly = (formulaWp > 0);
+}
+
+// ฟังก์ชันทำงานเมื่อผู้ใช้กรอก weight_piece เอง
+function onManualWeightPieceChange() {
+    const pid = (document.getElementById("product_id").value || '').substring(0, 2).toUpperCase();
+    if (pid === 'CO') {
+        onReleaseChange('P'); // กรณี CO ช่อง release_weight ล็อกอยู่ ให้คำนวณจาก release_piece * weight_piece
+    } else {
+        recalculateJobTolerances();
     }
 }
 
@@ -1006,17 +1048,18 @@ function onDimensionChange() {
     const th = parseFloat(document.getElementById("thickness").value) || 0;
     const areaSize = parseFloat(document.getElementById("area_size").value) || 0;
 
-    let wp = 0;
-    const density = 2.71;
+    const wp = calcFormulaWeightPiece(prodId, w, l, th, areaSize);
+    const wpInput = document.getElementById("weight_piece");
 
-    if (w > 0 && th > 0) {
-        if (prodId === 'CC' || prodId === 'CR') {
-            wp = (((22 / 7 * (w * w)) / 4) * th / 1000000) * density;
-        } else if (prodId === 'SH' && l > 0) {
-            wp = (w * l * th / 1000000) * density;
-        } else if (prodId === 'NC' && areaSize > 0) {
-            wp = (areaSize * th / 1000000) * density;
+    if (wp > 0) {
+        wpInput.value = wp.toFixed(4);
+        wpInput.readOnly = true;
+    } else {
+        // ถ้าเปลี่ยนขนาด/สินค้าแล้วคำนวณได้ 0 ให้เคลียร์ค่าเดิม (ถ้าเคยล็อกอยู่) และเปิดให้กรอกเอง
+        if (wpInput.readOnly) {
+            wpInput.value = "0.0000";
         }
+        wpInput.readOnly = false;
     }
     document.getElementById("weight_piece").value = wp.toFixed(4);
 
@@ -1184,6 +1227,7 @@ function saveJobOrder() {
         width: parseFloat(document.getElementById("width").value),
         length: parseFloat(document.getElementById("length").value),
         area_size: parseFloat(document.getElementById("area_size").value) || 0,
+        weight_piece: parseFloat(document.getElementById("weight_piece").value) || 0, 
         work_process: document.getElementById("work_process").value,
         fixed_process: document.getElementById("fixed_process").value,
         use_for_process: document.getElementById("use_for_process").value,

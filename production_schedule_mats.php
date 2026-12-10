@@ -11,10 +11,9 @@ $line_func   = isset($_SESSION['LINE']) ? htmlspecialchars($_SESSION['LINE'], EN
 $group_func  = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], ENT_QUOTES, 'UTF-8') : '';
 
 $department_func = isset($_SESSION['DEPARTMENT']) ? strtoupper(trim($_SESSION['DEPARTMENT'])) : '';
-$selection_func = isset($_SESSION['SECTION']) ? strtoupper(trim($_SESSION['SECTION'])) : '';
+$selection_func  = isset($_SESSION['SECTION']) ? strtoupper(trim($_SESSION['SECTION'])) : '';
 
 $allowedRoles = ['MK', 'PP', 'IT'];
-
 $canEdit = in_array($department_func, $allowedRoles) || in_array($selection_func, $allowedRoles);
 
 $defaultFrom = date('Y-m-d', strtotime('-4 days'));
@@ -108,13 +107,13 @@ $defaultTo   = date('Y-m-d', strtotime('+3 days'));
         .schedule-card {
             background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0;
             box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            overflow: hidden;
         }
         .table-scroll-container {
             width: 100%;
             height: calc(100vh - 285px);
             min-height: 420px;
             overflow: auto;
-            border-radius: 12px;
             position: relative;
         }
         .cm-table {
@@ -123,6 +122,9 @@ $defaultTo   = date('Y-m-d', strtotime('+3 days'));
             border-collapse: separate;
             border-spacing: 0;
             font-size: 13px;
+        }
+        .cm-table th, .cm-table td {
+            box-sizing: border-box !important;
         }
         .cm-table thead th {
             position: -webkit-sticky;
@@ -147,25 +149,80 @@ $defaultTo   = date('Y-m-d', strtotime('+3 days'));
         }
         .cm-table tbody tr:hover td { background-color: #f8fafc; }
 
-        /* Fixed Left Columns */
+        /* =====================================================================
+           Fixed Left Columns (5 คอลัมน์ซ้ายตรึงตรงกัน 100% ทั้ง th และ td)
+           ===================================================================== */
         .col-sticky-prio {
-            position: -webkit-sticky; position: sticky; left: 0;
-            width: 68px; min-width: 68px; z-index: 12; text-align: center;
+            position: -webkit-sticky !important;
+            position: sticky !important;
+            left: 0px !important;
+            width: 64px !important;
+            min-width: 64px !important;
+            max-width: 64px !important;
+            z-index: 15;
+            text-align: center;
             background-color: #ffffff !important;
         }
         .col-sticky-job {
-            position: -webkit-sticky; position: sticky; left: 68px;
-            width: 255px; min-width: 255px; z-index: 12;
+            position: -webkit-sticky !important;
+            position: sticky !important;
+            left: 64px !important;
+            width: 245px !important;
+            min-width: 245px !important;
+            max-width: 245px !important;
+            z-index: 15;
+            background-color: #ffffff !important;
+        }
+        .col-sticky-cust {
+            position: -webkit-sticky !important;
+            position: sticky !important;
+            left: 309px !important; /* 64 + 245 */
+            width: 80px !important;
+            min-width: 80px !important;
+            max-width: 80px !important;
+            z-index: 15;
+            text-align: center;
+            background-color: #ffffff !important;
+        }
+        .col-sticky-useat {
+            position: -webkit-sticky !important;
+            position: sticky !important;
+            left: 389px !important; /* 309 + 80 */
+            width: 76px !important;
+            min-width: 76px !important;
+            max-width: 76px !important;
+            z-index: 15;
+            text-align: center;
+            background-color: #ffffff !important;
+        }
+        .col-sticky-coil {
+            position: -webkit-sticky !important;
+            position: sticky !important;
+            left: 465px !important; /* 389 + 76 */
+            width: 105px !important;
+            min-width: 105px !important;
+            max-width: 105px !important;
+            z-index: 15;
+            text-align: center;
             background-color: #ffffff !important;
             border-right: 2px solid #cbd5e1 !important;
+            box-shadow: 3px 0 6px -2px rgba(15, 23, 42, 0.12);
         }
+
         .cm-table tbody tr:hover td.col-sticky-prio,
-        .cm-table tbody tr:hover td.col-sticky-job {
+        .cm-table tbody tr:hover td.col-sticky-job,
+        .cm-table tbody tr:hover td.col-sticky-cust,
+        .cm-table tbody tr:hover td.col-sticky-useat,
+        .cm-table tbody tr:hover td.col-sticky-coil {
             background-color: #f8fafc !important;
         }
+
         .cm-table thead th.col-sticky-prio,
-        .cm-table thead th.col-sticky-job {
-            z-index: 30;
+        .cm-table thead th.col-sticky-job,
+        .cm-table thead th.col-sticky-cust,
+        .cm-table thead th.col-sticky-useat,
+        .cm-table thead th.col-sticky-coil {
+            z-index: 35 !important;
             background: #0f172a !important;
         }
 
@@ -178,7 +235,7 @@ $defaultTo   = date('Y-m-d', strtotime('+3 days'));
         .prio-btn:hover { background: #2563eb; color: #fff; border-color: #2563eb; }
         .mini-row-btn {
             background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 4px;
-            font-size: 10px; font-weight: 700; padding: 1px 5px; cursor: pointer; width: 46px;
+            font-size: 10px; font-weight: 700; padding: 1px 4px; cursor: pointer; width: 44px;
         }
         .mini-row-btn:hover { background: #1d4ed8; color: #ffffff; }
 
@@ -186,8 +243,14 @@ $defaultTo   = date('Y-m-d', strtotime('+3 days'));
         .job-link:hover { text-decoration: underline; }
         .spec-text { font-weight: 600; color: #334155; font-size: 12.5px; margin-top: 2px; }
         .dim-text  { font-size: 11.5px; color: #64748b; }
-        .cust-pill { background: #f1f5f9; color: #475569; font-weight: 700; font-size: 11.5px; padding: 3px 8px; border-radius: 6px; display: inline-block; }
-        .useat-pill { background: #fef3c7; color: #92400e; font-weight: 700; font-size: 11.5px; padding: 3px 8px; border-radius: 6px; display: inline-block; }
+        .cust-pill { background: #f1f5f9; color: #475569; font-weight: 700; font-size: 11.5px; padding: 3px 6px; border-radius: 6px; display: inline-block; }
+        .useat-pill { background: #fef3c7; color: #92400e; font-weight: 700; font-size: 11.5px; padding: 3px 6px; border-radius: 6px; display: inline-block; }
+        .coil-pill {
+            font-weight: 700; font-size: 12px; padding: 3px 8px; border-radius: 6px;
+            display: inline-block; white-space: nowrap;
+        }
+        .coil-pill.pending { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+        .coil-pill.done    { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
 
         /* Progress Bar */
         .prog-wrap { margin-top: 5px; }
@@ -211,7 +274,7 @@ $defaultTo   = date('Y-m-d', strtotime('+3 days'));
         .cap-over { background: #ef4444 !important; color: #ffffff !important; }
         .day-sum-line { font-size: 11px; font-weight: 400; opacity: 0.92; line-height: 1.3; }
 
-        .cell-day { min-width: 122px; width: 122px; text-align: right; }
+        .cell-day { min-width: 126px; width: 126px; max-width: 126px; text-align: right; }
         .cell-past { background-color: #f8fafc !important; }
         .cell-today { background-color: #eff6ff !important; }
 
@@ -250,7 +313,7 @@ $defaultTo   = date('Y-m-d', strtotime('+3 days'));
         }
         .actual-row.has-actual { background-color: #d1fae5; border-color: #6ee7b7; }
         .actual-lbl { color: #065f46; font-weight: 700; font-size: 11px; }
-        .actual-val { color: #047857; font-weight: 800; font-size: 12.5px; }
+        .actual-val { color: #047857; font-weight: 800; font-size: 12px; }
         .actual-row.no-actual { background-color: #f8fafc; border-color: #e2e8f0; }
         .actual-row.no-actual .actual-lbl,
         .actual-row.no-actual .actual-val { color: #94a3b8; font-weight: 500; }
@@ -339,7 +402,7 @@ $defaultTo   = date('Y-m-d', strtotime('+3 days'));
                             </button>
                         <?php else: ?>
                             <span class="readonly-badge">
-                                &#128274; VIEW ONLY MODE (<?= strtoupper($folder_func ?: $group_func ?: 'GUEST') ?>)
+                                &#128274; VIEW ONLY MODE (<?= htmlspecialchars($department_func ?: $selection_func ?: 'GUEST', ENT_QUOTES, 'UTF-8') ?>)
                             </span>
                         <?php endif; ?>
                     </div>
@@ -387,9 +450,9 @@ $defaultTo   = date('Y-m-d', strtotime('+3 days'));
                     </div>
 
                     <div class="filter-right">
-                        <div class="filter-item" style="min-width: 240px;">
+                        <div class="filter-item" style="min-width: 270px;">
                             <label>Quick Filter</label>
-                            <input type="text" id="searchBox" class="form-control-minimal" placeholder="Filter Job Order, Alloy, Customer..." onkeyup="filterTable()">
+                            <input type="text" id="searchBox" class="form-control-minimal" placeholder="Filter Job, Alloy, Customer, Use At..." onkeyup="filterTable()">
                         </div>
                     </div>
                 </div>
@@ -400,7 +463,7 @@ $defaultTo   = date('Y-m-d', strtotime('+3 days'));
                         <table class="cm-table" id="scheduleTable">
                             <thead id="scheduleHead"></thead>
                             <tbody id="scheduleBody">
-                                <tr><td colspan="12" style="text-align:center; padding:40px; color:#64748b;">Loading production schedule...</td></tr>
+                                <tr><td colspan="13" style="text-align:center; padding:40px; color:#64748b;">Loading production schedule...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -571,7 +634,7 @@ async function loadSchedule() {
     const from  = document.getElementById('dateFrom').value;
     const to    = document.getElementById('dateTo').value;
     const tbody = document.getElementById('scheduleBody');
-    tbody.innerHTML = '<tr><td colspan="15" style="text-align:center; padding:40px; color:#64748b;">Loading production schedule...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="16" style="text-align:center; padding:40px; color:#64748b;">Loading production schedule...</td></tr>';
 
     try {
         const res  = await fetch(`model/get_schedule.php?from=${from}&to=${to}`);
@@ -585,6 +648,7 @@ async function loadSchedule() {
         updateKPIs(data);
         updateConfirmButtonState(data);
         renderTable(data);
+        filterTable();
     } catch (err) {
         alert('Connection error: ' + err);
     }
@@ -633,8 +697,9 @@ function renderTable(data) {
         <tr>
             <th class="col-sticky-prio">Prio</th>
             <th class="col-sticky-job" style="text-align:left;">Job Order & Specification</th>
-            <th>Customer</th>
-            <th>Use At</th>
+            <th class="col-sticky-cust">Customer</th>
+            <th class="col-sticky-useat">Use At</th>
+            <th class="col-sticky-coil">Coils (Act/Plan)</th>
     `;
 
     data.dates.forEach(d => {
@@ -672,7 +737,7 @@ function renderTable(data) {
     thead.innerHTML = headHtml;
 
     if (data.jobs.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="${5 + data.dates.length}" style="text-align:center; padding:40px; color:#64748b;">No production schedule found for the selected date range.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${6 + data.dates.length}" style="text-align:center; padding:40px; color:#64748b;">No production schedule found for the selected date range.</td></tr>`;
         return;
     }
 
@@ -682,12 +747,17 @@ function renderTable(data) {
         const fillColor = pct >= 100 ? '#059669' : '#2563eb';
         const jobJson = JSON.stringify(job).replace(/'/g, "&#39;");
 
+        const planCoil  = job.plan_coil || 0;
+        const actCoil   = job.actual_coil || 0;
+        const coilDone  = (planCoil > 0 && actCoil >= planCoil);
+        const coilClass = coilDone ? 'coil-pill done' : 'coil-pill pending';
+
         const shiftBtnHtml = CAN_EDIT
             ? `<button type="button" class="mini-row-btn" onclick="openShiftModal('${job.job_order}')" title="Shift Schedule Dates">&#8644; Shift</button>`
             : '';
 
         bodyHtml += `
-            <tr data-search="${job.job_order} ${job.alloy} ${job.grade} ${job.customer}">
+            <tr data-search="${job.job_order} ${job.alloy} ${job.grade} ${job.customer} ${job.use_at_process}">
                 <td class="col-sticky-prio">
                     <div class="prio-stack">
                         <button type="button" class="prio-btn" onclick='openMetaModal(${jobJson})' title="${CAN_EDIT ? 'Edit Priority & Details' : 'View Details'}">${job.priority}</button>
@@ -711,8 +781,13 @@ function renderTable(data) {
                         </div>
                     </div>
                 </td>
-                <td style="text-align:center;"><span class="cust-pill">${job.customer || '-'}</span></td>
-                <td style="text-align:center;"><span class="useat-pill">${job.use_at_process || '-'}</span></td>
+                <td class="col-sticky-cust"><span class="cust-pill">${job.customer || '-'}</span></td>
+                <td class="col-sticky-useat"><span class="useat-pill">${job.use_at_process || '-'}</span></td>
+                <td class="col-sticky-coil">
+                    <span class="${coilClass}" title="Actual Finished Coils / Planned Coils">
+                        ${actCoil} / ${planCoil}
+                    </span>
+                </td>
         `;
 
         data.dates.forEach(d => {
@@ -725,6 +800,7 @@ function renderTable(data) {
             const planVal      = cell.disp_plan_kg > 0 ? cell.disp_plan_kg : '';
             const actClass     = cell.actual_kg > 0 ? 'actual-row has-actual' : 'actual-row no-actual';
             const disabledAttr = CAN_EDIT ? '' : 'disabled';
+            const coilDayText  = (cell.actual_coil && cell.actual_coil > 0) ? ` <small style="font-weight:700;">(${cell.actual_coil}c)</small>` : '';
 
             const oldHintHtml  = isRolled
                 ? `<div class="db-old-hint" title="Current saved value in DB">DB: ${cell.db_plan_kg.toLocaleString()}</div>`
@@ -743,7 +819,7 @@ function renderTable(data) {
                     ${oldHintHtml}
                     <div class="${actClass}">
                         <span class="actual-lbl">ACT</span>
-                        <span class="actual-val">${cell.actual_kg.toLocaleString()}</span>
+                        <span class="actual-val">${cell.actual_kg.toLocaleString()}${coilDayText}</span>
                     </div>
                 </td>
             `;
@@ -931,7 +1007,7 @@ async function postponeDay(sourceDate, targetDate) {
     }
 }
 
-// Open Add Job Modal (โหลด 200 รายการล่าสุดที่มี Remaining > 500)
+// Open Add Job Modal
 async function openAddJobModal() {
     if (!CAN_EDIT) return;
     document.getElementById('modalSearch').value = '';
@@ -939,7 +1015,6 @@ async function openAddJobModal() {
     await fetchOpenJobs('');
 }
 
-// ดึงข้อมูลจาก Server (รองรับทั้งโหลดครั้งแรกและค้นหาจากฐานข้อมูล)
 async function fetchOpenJobs(query) {
     const tbody = document.getElementById('openJobsBody');
     tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; padding:24px; color:#64748b;">Fetching Cold Mill jobs...</td></tr>';
@@ -1064,7 +1139,6 @@ function filterTable() {
     });
 }
 
-// ค้นหาจากฐานข้อมูลเมื่อพิมพ์ในช่อง Search Open Jobs (หน่วงเวลา 350ms กันยิงถี่เกินไป)
 function filterModalJobs() {
     clearTimeout(window.modalSearchTimer);
     const q = document.getElementById('modalSearch').value.trim();

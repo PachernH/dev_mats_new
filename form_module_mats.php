@@ -78,10 +78,10 @@ include 'include/'.$folder_func.'/navigation.php';
                                         </div>
                                         
                                         <div class="flex flex-col gap-3 mt-2">
-                                            <a href="furnance_mats.php?func=<?php echo $folder_func; ?>&type=sale" class="flow-card p-3 bg-blue-50 border border-blue-100 rounded-lg flex items-center gap-3 no-underline hover:no-underline">
+                                            <a href="mill_cert_report.php?func=<?php echo $folder_func; ?>&type=sale" class="flow-card p-3 bg-blue-50 border border-blue-100 rounded-lg flex items-center gap-3 no-underline hover:no-underline">
                                                 <div class="w-8 h-8 bg-blue-500 rounded flex items-center justify-center text-white shadow-sm"></div>
                                                 <div>
-                                                    <div class="text-bg font-bold text-blue-900">...</div>
+                                                    <div class="text-bg font-bold text-blue-900">MILL CERTIFICATE</div>
                                                     <div class="text-[10px] text-blue-600 uppercase">Form</div>
                                                 </div>
                                             </a>

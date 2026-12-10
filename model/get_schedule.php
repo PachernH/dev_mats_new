@@ -37,7 +37,9 @@ try {
             ISNULL(B.WIDTH, 0) AS WIDTH,
             ISNULL(B.LENGTH, 0) AS LENGTH,
             CONVERT(VARCHAR(10), B.SCHEDULE_DATE, 23) AS ETD_DATE,
+            ISNULL(B.WEIGHT_PIECE, 0) AS WEIGHT_PIECE,
             ISNULL(B.JOB_RELEASEWEIGHT, 0) AS JOB_RELEASEWEIGHT,
+            ISNULL(B.JOB_RELEASEPIECE, 0) AS JOB_RELEASEPIECE,
             ISNULL(B.JOB_COLDMILLWEIGHT, 0) AS JOB_COLDMILLWEIGHT,
             B.JOB_STATUS
         FROM PRODSCHD1 AS A
@@ -59,28 +61,55 @@ try {
         }
     }
 
-    // ดึงยอดผลิตจริงรายวันจาก COILPROD1
-    $actualMap = [];
+    // 1. ดึงยอดผลิตจริงรายวัน (น้ำหนัก + จำนวนลูกที่ THICKNESS_FINAL = THICKNESS) จาก COILPROD1
+    $actualDailyMap = [];
+    // 2. ดึงจำนวนลูกจริงสะสมรวมทั้ง Job (THICKNESS_FINAL = THICKNESS) จาก COILPROD1
+    $totalActualCoilMap = [];
+
     if (count($jobOrders) > 0) {
         $placeholders = implode(',', array_fill(0, count($jobOrders), '?'));
-        $sqlActual = "
+
+        // ยอดรายวัน (น้ำหนักนับทุกลูกใน CM, จำนวนลูกนับเฉพาะลูกที่รีดได้ความหนาสุดท้าย THICKNESS_FINAL = THICKNESS)
+        $sqlActualDaily = "
             SELECT 
                 JOB_PROCESS AS JOB_ORDER,
                 CONVERT(VARCHAR(10), COIL_ENDDATE, 23) AS ACTL_DATE,
-                SUM(ISNULL(COIL_ACTUALWEIGHT, 0)) AS ACTUAL_WEIGHT
+                SUM(ISNULL(COIL_ACTUALWEIGHT, 0)) AS ACTUAL_WEIGHT,
+                SUM(CASE WHEN ISNULL(THICKNESS_FINAL, 0) = ISNULL(THICKNESS, -1) THEN 1 ELSE 0 END) AS ACTUAL_COIL
             FROM COILPROD1
             WHERE JOB_PROCESS IN ($placeholders)
-              AND (LINE_PROCESS = 'M' OR LINE_PROCESS = 'S')
+              AND LINE_PROCESS IN ('M', 'S')
               AND CONVERT(VARCHAR(10), COIL_ENDDATE, 23) BETWEEN ? AND ?
             GROUP BY JOB_PROCESS, CONVERT(VARCHAR(10), COIL_ENDDATE, 23)
         ";
-        $params = array_merge($jobOrders, [$fromDate, $toDate]);
-        $stmtAct = $conn->prepare($sqlActual);
-        $stmtAct->execute($params);
+        $paramsDaily = array_merge($jobOrders, [$fromDate, $toDate]);
+        $stmtAct = $conn->prepare($sqlActualDaily);
+        $stmtAct->execute($paramsDaily);
         while ($rowAct = $stmtAct->fetch(PDO::FETCH_ASSOC)) {
             $jo = trim($rowAct['JOB_ORDER']);
             $dt = $rowAct['ACTL_DATE'];
-            $actualMap[$jo][$dt] = (float)$rowAct['ACTUAL_WEIGHT'];
+            $actualDailyMap[$jo][$dt] = [
+                'weight' => (float)$rowAct['ACTUAL_WEIGHT'],
+                'coil'   => (int)$rowAct['ACTUAL_COIL']
+            ];
+        }
+
+        // ยอดจำนวนลูกสะสมรวมทั้ง Job
+        $sqlTotalCoil = "
+            SELECT 
+                JOB_PROCESS AS JOB_ORDER,
+                COUNT(*) AS TOTAL_COIL
+            FROM COILPROD1
+            WHERE JOB_PROCESS IN ($placeholders)
+              AND LINE_PROCESS IN ('M', 'S')
+              AND ISNULL(THICKNESS_FINAL, 0) = ISNULL(THICKNESS, -1)
+            GROUP BY JOB_PROCESS
+        ";
+        $stmtTotCoil = $conn->prepare($sqlTotalCoil);
+        $stmtTotCoil->execute($jobOrders);
+        while ($rowTot = $stmtTotCoil->fetch(PDO::FETCH_ASSOC)) {
+            $jo = trim($rowTot['JOB_ORDER']);
+            $totalActualCoilMap[$jo] = (int)$rowTot['TOTAL_COIL'];
         }
     }
 
@@ -120,8 +149,14 @@ try {
             $spdRow = $stmtSpd->fetch(PDO::FETCH_ASSOC);
             $cmSpeed = $spdRow ? (float)$spdRow['CM_SPEED'] : 0;
 
-            $relW = (float)$r['JOB_RELEASEWEIGHT'];
-            $actW = (float)$r['JOB_COLDMILLWEIGHT'];
+            $relW     = (float)$r['JOB_RELEASEWEIGHT'];
+            $relPcs   = (int)$r['JOB_RELEASEPIECE'];
+            $wtPerPcs = (float)$r['WEIGHT_PIECE'];
+            $actW     = (float)$r['JOB_COLDMILLWEIGHT'];
+
+            // คำนวณ Plan Coils: ใช้ JOB_RELEASEWEIGHT / WEIGHT_PIECE ก่อน ถ้า WEIGHT_PIECE = 0 ค่อยใช้ JOB_RELEASEPIECE
+            $planCoil = ($wtPerPcs > 0) ? (int)round($relW / $wtPerPcs) : $relPcs;
+            $actCoil  = isset($totalActualCoilMap[$jo]) ? $totalActualCoilMap[$jo] : 0;
 
             $jobs[$jo] = [
                 'job_order'           => $jo,
@@ -138,6 +173,8 @@ try {
                 'release_weight'      => $relW,
                 'total_actual_weight' => $actW,
                 'remaining_weight'    => max(0, round($relW - $actW)),
+                'plan_coil'           => $planCoil,
+                'actual_coil'         => $actCoil,
                 'job_status'          => trim($r['JOB_STATUS']),
                 'cm_speed'            => $cmSpeed,
                 'has_rollover'        => false,
@@ -145,11 +182,13 @@ try {
             ];
 
             foreach ($dates as $d) {
-                $actKg = isset($actualMap[$jo][$d]) ? $actualMap[$jo][$d] : 0;
+                $actKg   = isset($actualDailyMap[$jo][$d]['weight']) ? $actualDailyMap[$jo][$d]['weight'] : 0;
+                $actCoilDay = isset($actualDailyMap[$jo][$d]['coil']) ? $actualDailyMap[$jo][$d]['coil'] : 0;
                 $jobs[$jo]['schedule'][$d] = [
                     'db_plan_kg'   => 0,
                     'disp_plan_kg' => 0,
                     'actual_kg'    => $actKg,
+                    'actual_coil'  => $actCoilDay,
                     'is_rolled'    => false
                 ];
             }
@@ -161,16 +200,13 @@ try {
         }
     }
 
-    // -------------------------------------------------------------------------
     // คำนวณยอดยกมาและหารเฉลี่ยลงวันที่เหลือในหน้าจอ (>= Today และ <= To Date)
-    // -------------------------------------------------------------------------
     $pendingRolloverJobs = 0;
 
     foreach ($jobs as &$job) {
         if ($job['job_status'] !== 'OP') continue;
 
         $remW = $job['remaining_weight'];
-        // หาวันที่วางแผนไว้ตั้งแต่วันนี้เป็นต้นไป ภายในช่วง From - To ที่แสดง
         $futureDates = [];
         foreach ($dates as $d) {
             if ($d >= $today && $job['schedule'][$d]['db_plan_kg'] > 0) {
@@ -178,7 +214,6 @@ try {
             }
         }
 
-        // ถ้าในหน้าจอไม่มีวันวางแผนในอนาคตเลย แต่ยังมีงานค้าง (remW > 0) และ Today อยู่ในช่วงที่แสดง -> ยกมาลง Today
         if (count($futureDates) === 0 && $remW > 0 && in_array($today, $dates)) {
             $futureDates[] = $today;
         }
@@ -206,7 +241,6 @@ try {
     }
     unset($job);
 
-    // สรุปยอดรวมรายวัน (ใช้ตัวเลขที่คำนวณแสดงผลล่าสุด disp_plan_kg)
     $dailySummary = [];
     foreach ($dates as $d) {
         $dailySummary[$d] = ['plan_kg' => 0, 'actual_kg' => 0, 'capacity_hours' => 0];

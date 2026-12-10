@@ -48,7 +48,7 @@ $job_no_param = isset($_GET['jobno']) ? htmlspecialchars(trim($_GET['jobno']), E
         }
 
         .f-label {
-            font-size: 10.5px; font-weight: 700; color: #64748b; margin-bottom: 2px;
+            font-size: 10.5px; font-weight: 700; color: #1d4ed8; margin-bottom: 2px;
             letter-spacing: 0.3px; text-transform: uppercase; display: block;
         }
         .f-view-box {
