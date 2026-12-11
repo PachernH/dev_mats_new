@@ -7,7 +7,6 @@ if (!isset($_SESSION['ID'])) {
     exit();
 }
 
-
 // ดึงค่า PRODUCT_NO จาก URL (รองรับทั้ง PRODUCT_NO และ search_no)
 $product_no = isset($_GET['PRODUCT_NO']) ? htmlspecialchars(trim($_GET['PRODUCT_NO']), ENT_QUOTES, 'UTF-8') : (isset($_GET['search_no']) ? htmlspecialchars(trim($_GET['search_no']), ENT_QUOTES, 'UTF-8') : '');
 
@@ -138,133 +137,208 @@ function format_dim($value) {
 <!doctype html>
 <html lang="en">
 <head>
-    <title>Meyer Aluminium Thailand Co.,LTD.</title>
+    <title>Meyer Aluminium Thailand Co.,LTD. - Circle or Sheet Information</title>
     <?php include 'include/header.php';?>
     <link href="assets-graph/styles.css" rel="stylesheet" />
 
     <style>
+        /* สไตล์หลักอ้างอิงจาก job_order_view_mats.php */
         body { 
             font-family: 'Segoe UI', 'Tahoma', 'Sarabun', sans-serif;
-            background-color: #f8fafc;
-            color: #334155;
+            background-color: #f1f5f9;
+            color: #1e293b;
             -webkit-font-smoothing: antialiased;
         }
-        .main-panel { background-color: #f8fafc !important; }
-        .main-panel .content { padding: 20px 20px !important; }
+        .main-panel { background-color: #f1f5f9 !important; }
+        .main-panel .content { padding: 14px 18px !important; }
 
-        .dashboard-card {
+        .group-card {
             background: #ffffff;
-            border-radius: 12px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.1);
-            padding: 24px;
-            margin-bottom: 24px;
-            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            padding: 14px 18px;
+            margin-bottom: 14px;
+            border: 1px solid #cbd5e1;
         }
-
-        .card-title-g1 { 
-            color: #1e40af; 
-            border-bottom: 2px solid #bfdbfe; 
-            padding-bottom: 10px; 
-            font-weight: 700; 
-            font-size: 18px;
-            margin-top: 0;
-            margin-bottom: 20px; 
-        }
-
-        .card-title-g2 { 
-            color: #0369a1; 
-            border-bottom: 2px solid #bae6fd; 
-            padding-bottom: 10px; 
-            font-weight: 700; 
-            font-size: 18px;
-            margin-top: 0;
-            margin-bottom: 20px; 
-        }
-
-        .card-title-g3 { 
-            color: #047857; 
-            border-bottom: 2px solid #a7f3d0; 
-            padding-bottom: 10px; 
-            font-weight: 700; 
-            font-size: 18px;
-            margin-top: 0;
-            margin-bottom: 20px; 
-        }
-
-        .card-title-g4 { 
-            color: #b91c1c; 
-            border-bottom: 2px solid #fca5a5; 
-            padding-bottom: 10px; 
-            font-weight: 700; 
-            font-size: 18px;
-            margin-top: 0;
-            margin-bottom: 20px; 
-        }
-
-        .info-label { 
-            font-size: 11px; 
-            font-weight: 700; 
-            color: #64748b; 
-            text-transform: uppercase; 
-            letter-spacing: 0.5px;
-            margin-bottom: 4px; 
-        }
-        .info-value { 
-            font-size: 14px; 
-            font-weight: 600; 
-            color: #0f172a; 
-            margin-bottom: 16px; 
-            word-break: break-all; 
-            background-color: #f8fafc;
-            padding: 8px 12px;
-            border-radius: 6px;
-            border: 1px solid #f1f5f9;
-            min-height: 38px;
+        .group-card-header {
             display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1.5px solid #cbd5e1;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+        .group-card-title {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #1e293b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 0;
+        }
+
+        .header-g1 { border-bottom-color: #93c5fd; }
+        .header-g1 .group-card-title { color: #1d4ed8; }
+        
+        .header-g2 { border-bottom-color: #7dd3fc; }
+        .header-g2 .group-card-title { color: #0369a1; }
+        
+        .header-g3 { border-bottom-color: #6ee7b7; }
+        .header-g3 .group-card-title { color: #047857; }
+        
+        .header-g4 { border-bottom-color: #fca5a5; }
+        .header-g4 .group-card-title { color: #b91c1c; }
+
+        .f-view-box-accent {
+            background-color: #eff6ff;
+            border: 1px solid #93c5fd;
+            border-radius: 4px;
+            color: #1d4ed8;
+            font-weight: 800;
+            padding: 2px 10px;
+            font-size: 12px;
+            display: inline-flex;
             align-items: center;
         }
 
+        .btn-act-back {
+            background-color: #475569;
+            color: #fff;
+            font-weight: 600;
+            font-size: 12px;
+            height: 32px;
+            padding: 0 14px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.2s;
+        }
+        .btn-act-back:hover { background-color: #334155; color: #fff; }
+
+        /* ตารางจัดหมวดหมู่ Label สีน้ำเงิน */
+        .sub-cat-title {
+            font-size: 11px;
+            font-weight: 800;
+            color: #1e293b;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin: 0 0 5px 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .spec-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 12px;
+            table-layout: fixed;
+        }
+        .spec-table th {
+            background-color: #f0f7ff;
+            color: #1d4ed8;
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 6px 8px;
+            border: 1px solid #cbd5e1;
+            text-transform: uppercase;
+            text-align: left;
+            width: 11%;
+        }
+        .spec-table td {
+            background-color: #ffffff;
+            color: #0f172a;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 8px;
+            border: 1px solid #cbd5e1;
+            width: 14%;
+            word-break: break-word;
+        }
+        .spec-table td.val-highlight {
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            font-weight: 800;
+        }
+        .spec-table td.val-stock {
+            background-color: #ecfdf5;
+            color: #059669;
+            font-weight: 800;
+        }
+        .spec-table td.val-scrap {
+            background-color: #fef2f2;
+            color: #dc2626;
+            font-weight: 800;
+        }
+        .spec-table td.val-num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+        .spec-table td.val-remark {
+            font-family: monospace;
+            font-weight: 600;
+            background-color: #f8fafc;
+            color: #334155;
+        }
+        .unit-tag {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: #64748b;
+            margin-left: 3px;
+        }
+
+        .status-badge-ac {
+            color: #059669;
+            font-weight: 700;
+            background-color: #ecfdf5;
+            padding: 2px 8px;
+            border-radius: 4px;
+            border: 1px solid #a7f3d0;
+            font-size: 11px;
+            display: inline-block;
+        }
+
+        /* ตาราง Defect */
         .table-responsive {
             border: none !important;
-            margin-top: 10px;
+            margin-top: 4px;
         }
         .custom-job-table {
-            border-collapse: separate;
-            border-spacing: 0;
+            border-collapse: collapse !important;
             width: 100% !important;
         }
         .custom-job-table thead th {
-            background-color: #f1f5f9;
-            color: #475569;
-            font-weight: 700;
-            text-transform: uppercase;
-            font-size: 13px;
-            letter-spacing: 0.5px;
-            padding: 12px 10px;
-            border-bottom: 2px solid #e2e8f0;
-            white-space: nowrap;
+            background-color: #f0f7ff !important;
+            color: #1d4ed8 !important;
+            font-weight: 700 !important;
+            text-transform: uppercase !important;
+            font-size: 11px !important;
+            letter-spacing: 0.4px !important;
+            padding: 7px 8px !important;
+            border: 1px solid #cbd5e1 !important;
+            text-align: left !important;
+            white-space: nowrap !important;
         }
         .custom-job-table tbody td {
-            padding: 10px;
-            vertical-align: middle;
-            border-bottom: 1px solid #f1f5f9;
-            font-size: 14px;
-            line-height: 1.5;
-            color: #334155;
-            white-space: nowrap;
+            padding: 6px 8px !important;
+            vertical-align: middle !important;
+            border: 1px solid #cbd5e1 !important;
+            font-size: 12.5px !important;
+            font-weight: 600 !important;
+            color: #1e293b !important;
+            white-space: nowrap !important;
+        }
+        .custom-job-table tbody tr:hover {
+            background-color: #f8fafc;
         }
 
-        .btn-back {
-            background-color: #64748b;
-            color: #ffffff;
-            font-weight: 700;
-            font-size: 16px;
-            padding: 10px 24px;
-            border-radius: 8px;
-            border: none;
-            transition: all 0.2s;
+        @media (max-width: 991px) {
+            .spec-table { table-layout: auto; }
+            .spec-table th, .spec-table td { width: auto; }
         }
-        .btn-back:hover { background-color: #475569; color: #ffffff; }
     </style>
 </head>
 <body>
@@ -289,27 +363,43 @@ function format_dim($value) {
                         <span class="icon-bar"></span>
                         <span class="icon-bar"></span>
                     </button>
-                    <a class="navbar-brand" style="font-weight:700; color:#1e293b; font-size: 20px;" href="history_crsh_log_mats.php?func=<?php echo $folder_func ?>">Circle or Sheet Information</a>
+                    <a class="navbar-brand" style="font-weight:700; color:#1e293b; font-size: 18px;" href="history_crsh_log_mats.php?func=<?php echo $folder_func ?>">
+                        Circle or Sheet Information & Traceability
+                    </a>
                 </div>
                 <?php include 'include/navbar.php';?>
             </div>
         </nav>
         
-        <div class="container-fluid" style="padding-top: 20px;">
+        <div class="container-fluid" style="padding-top: 15px;">
             
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                <h3 style="margin:0; font-weight:700; color:#1e293b; font-size: 24px;">
-                    📋 Product Details: <span style="color:#2563eb;"><a href="history_crsh_log_mats.php?func=<?php echo $folder_func ?>&pno=<?php echo $product_no ?>"><?php echo htmlspecialchars($product_no); ?></a></span>
-                </h3>
-                <div>
-                    <button type="button" class="btn btn-back" onclick="back_home()">
-                       ⬅️ Back
-                    </button>
+            <!-- Top Action Bar -->
+            <div class="group-card" style="padding: 8px 14px; margin-bottom: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <button type="button" class="btn-act-back" onclick="back_home()">
+                            ⬅️ BACK TO LIST
+                        </button>
+                        <span style="font-weight: 700; font-size: 15px; color: #1e293b;">
+                            PRODUCT NO: 
+                            <a href="history_crsh_log_mats.php?func=<?php echo $folder_func ?>&pno=<?php echo htmlspecialchars($product_no); ?>" class="f-view-box-accent" style="text-decoration:none; margin-left:4px;">
+                                <?php echo htmlspecialchars($product_no); ?>
+                            </a>
+                        </span>
+                    </div>
+                    <?php if ($prod_data): ?>
+                    <div>
+                        <span style="font-size: 11px; font-weight: 700; color: #64748b; margin-right: 4px;">STATUS:</span>
+                        <span class="status-badge-ac" style="font-size: 12px; padding: 3px 10px;">
+                            <?php echo htmlspecialchars($prod_data['CRSH_STATUS'] ?? '-'); ?>
+                        </span>
+                    </div>
+                    <?php endif; ?>
                 </div>
             </div>
 
             <?php if (!$prod_data): ?>
-                <div class="dashboard-card">
+                <div class="group-card">
                     <div class="alert alert-warning" style="margin:0;">
                         No details were found for Product No: <strong><?php echo htmlspecialchars($product_no); ?></strong>
                     </div>
@@ -317,175 +407,262 @@ function format_dim($value) {
             <?php else: ?>
 
                 <!-- 1. Product Information -->
-                <div class="dashboard-card">
-                    <h4 class="card-title-g1">📌 1. Product Information</h4>
-                    <div class="row" style="display: flex; flex-wrap: wrap;">
-                        <div class="col-md-3 col-sm-6"><div class="info-label">PRODUCT NO.</div><div class="info-value" style="color:#2563eb; font-weight:700; background-color:#eff6ff; border-color:#bfdbfe;"><?php echo htmlspecialchars($prod_data['PRODUCT_NO'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">PRODUCT REF.</div><div class="info-value"><?php echo htmlspecialchars($prod_data['PRODUCT_REFERENCE'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">SALE ORDER NO.</div><div class="info-value"><?php echo htmlspecialchars($prod_data['SALEORDER_NO'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">SALE ORDER ITEM</div><div class="info-value"><?php echo htmlspecialchars($prod_data['SALEORDER_ITEM'] ?? '-'); ?></div></div>
+                <div class="group-card">
+                    <div class="group-card-header header-g1">
+                        <h4 class="group-card-title">📌 1. Product Information</h4>
+                        <span style="font-size: 11px; font-weight: 700; color: #64748b;">
+                            JOB ORDER: <strong style="color:#1d4ed8;"><?php echo htmlspecialchars($prod_data['JOB_ORDER'] ?? '-'); ?></strong>
+                        </span>
+                    </div>
 
-                        <div class="col-md-3 col-sm-6"><div class="info-label">JOB ORDER</div><div class="info-value"><?php echo htmlspecialchars($prod_data['JOB_ORDER'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">MATERIAL IN</div><div class="info-value"><?php echo htmlspecialchars($prod_data['MATERIAL_IN'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">PRODUCT ID</div><div class="info-value"><?php echo htmlspecialchars($prod_data['PRODUCT_ID'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">PRODUCT MODEL</div><div class="info-value"><?php echo htmlspecialchars($prod_data['PRODUCT_MODEL'] ?? '-'); ?></div></div>
+                    <!-- หมวดหมู่ 1.1: Identification & Order Ref -->
+                    <div class="sub-cat-title">1. Identification & Order Reference</div>
+                    <div class="table-responsive">
+                        <table class="spec-table">
+                            <tbody>
+                                <tr>
+                                    <th>Product No.</th>
+                                    <td class="val-highlight"><?php echo htmlspecialchars($prod_data['PRODUCT_NO'] ?? '-'); ?></td>
+                                    <th>Product Ref.</th>
+                                    <td><?php echo htmlspecialchars($prod_data['PRODUCT_REFERENCE'] ?? '-'); ?></td>
+                                    <th>Sale Order No.</th>
+                                    <td><?php echo htmlspecialchars($prod_data['SALEORDER_NO'] ?? '-'); ?></td>
+                                    <th>Sale Order Item</th>
+                                    <td><?php echo htmlspecialchars($prod_data['SALEORDER_ITEM'] ?? '-'); ?></td>
+                                </tr>
+                                <tr>
+                                    <th>Job Order</th>
+                                    <td class="val-highlight"><?php echo htmlspecialchars($prod_data['JOB_ORDER'] ?? '-'); ?></td>
+                                    <th>Material In</th>
+                                    <td><?php echo htmlspecialchars($prod_data['MATERIAL_IN'] ?? '-'); ?></td>
+                                    <th>Product ID</th>
+                                    <td><?php echo htmlspecialchars($prod_data['PRODUCT_ID'] ?? '-'); ?></td>
+                                    <th>Product Model</th>
+                                    <td><?php echo htmlspecialchars($prod_data['PRODUCT_MODEL'] ?? '-'); ?></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
 
-                        <div class="col-md-3 col-sm-6"><div class="info-label">ALLOY</div><div class="info-value"><?php echo htmlspecialchars($prod_data['ALLOY'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">TEMPER</div><div class="info-value"><?php echo htmlspecialchars($prod_data['TEMPER'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">GRADE</div><div class="info-value"><?php echo htmlspecialchars($prod_data['GRADE'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">SURFACE GRADE</div><div class="info-value"><?php echo htmlspecialchars($prod_data['SURFACE_GRADE'] ?? '-'); ?></div></div>
+                    <!-- หมวดหมู่ 1.2: Alloy & Dimensions -->
+                    <div class="sub-cat-title">2. Alloy Specification & Dimensions</div>
+                    <div class="table-responsive">
+                        <table class="spec-table">
+                            <tbody>
+                                <tr>
+                                    <th>Alloy</th>
+                                    <td class="val-highlight"><?php echo htmlspecialchars($prod_data['ALLOY'] ?? '-'); ?></td>
+                                    <th>Temper</th>
+                                    <td><?php echo htmlspecialchars($prod_data['TEMPER'] ?? '-'); ?></td>
+                                    <th>Grade</th>
+                                    <td><?php echo htmlspecialchars($prod_data['GRADE'] ?? '-'); ?></td>
+                                    <th>SG / MG</th>
+                                    <td><?php echo htmlspecialchars(($prod_data['SURFACE_GRADE'] ?? '-').' / '.($prod_data['METALLURGICAL_GRADE'] ?? '-')); ?></td>
+                                </tr>
+                                <tr>
+                                    <th>T5 Temp.</th>
+                                    <td><?php echo htmlspecialchars($prod_data['T5_TEMPERATURE'] ?? '-'); ?></td>
+                                    <th>Thickness</th>
+                                    <td class="val-num"><?php echo format_dim($prod_data['THICKNESS']); ?></td>
+                                    <th>Width</th>
+                                    <td class="val-num"><?php echo format_wt($prod_data['WIDTH']); ?></td>
+                                    <th>Length</th>
+                                    <td class="val-num"><?php echo format_wt($prod_data['LENGTH']); ?></td>
+                                </tr>
+                                <tr>
+                                    <th>Weight / Piece</th>
+                                    <td class="val-num"><?php echo format_dim($prod_data['WEIGHT_PIECE']); ?></td>
+                                    <th>Cut Width</th>
+                                    <td class="val-num"><?php echo format_wt($prod_data['CUT_WIDTH']); ?></td>
+                                    <th>Cut Length</th>
+                                    <td class="val-num"><?php echo format_wt($prod_data['CUT_LENGTH']); ?></td>
+                                    <th>Cut Wt. / Piece</th>
+                                    <td class="val-num"><?php echo format_dim($prod_data['CUT_WEIGHTPIECE']); ?></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
 
-                        <div class="col-md-3 col-sm-6"><div class="info-label">METALLURGICAL GRADE</div><div class="info-value"><?php echo htmlspecialchars($prod_data['METALLURGICAL_GRADE'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">T5 TEMPERATURE</div><div class="info-value"><?php echo htmlspecialchars($prod_data['T5_TEMPERATURE'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">THICKNESS</div><div class="info-value"><?php echo format_dim($prod_data['THICKNESS']); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">WIDTH</div><div class="info-value"><?php echo format_wt($prod_data['WIDTH']); ?></div></div>
+                    <!-- หมวดหมู่ 1.3: Stack & Process Routing -->
+                    <div class="sub-cat-title">3. Stack & Process Routing</div>
+                    <div class="table-responsive">
+                        <table class="spec-table">
+                            <tbody>
+                                <tr>
+                                    <th>Stack Number</th>
+                                    <td><?php echo htmlspecialchars($prod_data['CRSH_STACKNUMBER'] ?? '-'); ?></td>
+                                    <th>Stack High</th>
+                                    <td><?php echo htmlspecialchars($prod_data['CRSH_STACKHIGH'] ?? '-'); ?></td>
+                                    <th>Start Date</th>
+                                    <td><?php echo htmlspecialchars($prod_data['CRSH_STARTDATE'] ?? '-'); ?></td>
+                                    <th>End Date</th>
+                                    <td><?php echo htmlspecialchars($prod_data['CRSH_ENDDATE'] ?? '-'); ?></td>
+                                </tr>
+                                <tr>
+                                    <th>Work Process</th>
+                                    <td><?php echo htmlspecialchars($prod_data['CRSH_WORKPROCESS'] ?? '-'); ?></td>
+                                    <th>Next Process</th>
+                                    <td><?php echo htmlspecialchars($prod_data['CRSH_NEXTPROCESS'] ?? '-'); ?></td>
+                                    <th>Paper Interleave</th>
+                                    <td><?php echo htmlspecialchars($prod_data['PAPER_INTERLEAVE'] ?? '-'); ?></td>
+                                    <th>Operator 1</th>
+                                    <td><?php echo htmlspecialchars($prod_data['CRSH_OPERATOR1'] ?? '-'); ?></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
 
-                        <div class="col-md-3 col-sm-6"><div class="info-label">LENGTH</div><div class="info-value"><?php echo format_wt($prod_data['LENGTH']); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">WEIGHT / PIECE</div><div class="info-value"><?php echo format_dim($prod_data['WEIGHT_PIECE']); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">CUT WIDTH</div><div class="info-value"><?php echo format_wt($prod_data['CUT_WIDTH']); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">CUT LENGTH</div><div class="info-value"><?php echo format_wt($prod_data['CUT_LENGTH']); ?></div></div>
-
-                        <div class="col-md-3 col-sm-6"><div class="info-label">CUT WEIGHT PIECE</div><div class="info-value"><?php echo format_dim($prod_data['CUT_WEIGHTPIECE']); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">STACK NUMBER</div><div class="info-value"><?php echo htmlspecialchars($prod_data['CRSH_STACKNUMBER'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">STACK HIGH</div><div class="info-value"><?php echo htmlspecialchars($prod_data['CRSH_STACKHIGH'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">START DATE</div><div class="info-value"><?php echo htmlspecialchars($prod_data['CRSH_STARTDATE'] ?? '-'); ?></div></div>
-
-                        <div class="col-md-3 col-sm-6"><div class="info-label">END DATE</div><div class="info-value"><?php echo htmlspecialchars($prod_data['CRSH_ENDDATE'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">WORK PROCESS</div><div class="info-value"><?php echo htmlspecialchars($prod_data['CRSH_WORKPROCESS'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">NEXT PROCESS</div><div class="info-value"><?php echo htmlspecialchars($prod_data['CRSH_NEXTPROCESS'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">PAPER INTERLEAVE</div><div class="info-value"><?php echo htmlspecialchars($prod_data['PAPER_INTERLEAVE'] ?? '-'); ?></div></div>
-
-                        <div class="col-md-3 col-sm-6"><div class="info-label">XYB SPEED</div><div class="info-value"><?php echo format_wt($prod_data['XYB_SPEED']); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">PC / MINUTE</div><div class="info-value"><?php echo format_wt($prod_data['PC_MINUTE']); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">OPERATOR1</div><div class="info-value"><?php echo htmlspecialchars($prod_data['CRSH_OPERATOR1'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">STATUS</div><div class="info-value" style="color:#059669; font-weight:700; background-color:#ecfdf5; border-color:#a7f3d0;"><?php echo htmlspecialchars($prod_data['CRSH_STATUS'] ?? '-'); ?></div></div>
-
-                        <div class="col-md-12 col-sm-12"><div class="info-label">REMARK</div><div class="info-value"><?php echo htmlspecialchars($prod_data['PHSC_REMARK'] ?? '-'); ?></div></div>
+                    <!-- หมวดหมู่ 1.4: Speed & Remark -->
+                    <div class="sub-cat-title">4. Line Speed & Remarks</div>
+                    <div class="table-responsive">
+                        <table class="spec-table" style="margin-bottom: 0;">
+                            <tbody>
+                                <tr>
+                                    <th>XYB Speed</th>
+                                    <td class="val-num"><?php echo format_wt($prod_data['XYB_SPEED']); ?></td>
+                                    <th>PC / Minute</th>
+                                    <td class="val-num"><?php echo format_wt($prod_data['PC_MINUTE']); ?></td>
+                                    <th>Remark</th>
+                                    <td colspan="3" class="val-remark"><?php echo htmlspecialchars($prod_data['PHSC_REMARK'] ?? '-'); ?></td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
 
                 <!-- 2. History Product Process -->
-                <div class="dashboard-card">
-                    <h4 class="card-title-g2">⚙️ 2. History Product Process</h4>
-                    <div class="row" style="display: flex; flex-wrap: wrap;">
-                        <div class="col-md-3 col-sm-6"><div class="info-label">ACTUAL QTY WT. / PCS.</div><div class="info-value" style="color:#0284c7; font-weight:700;"><?php echo format_wt($crsh_data['totalAct'] ?? 0); ?> kg. / <?php echo format_pcs($crsh_data['totalActP'] ?? 0); ?> pcs.</div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">PRODUCE QTY WT. / PCS.</div><div class="info-value"><?php echo format_wt($crsh_data['totalPro'] ?? 0); ?> kg. / <?php echo format_pcs($crsh_data['totalProP'] ?? 0); ?> pcs.</div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">STRETCHER QTY WT. / PCS.</div><div class="info-value"><?php echo format_wt($crsh_data['totalStr'] ?? 0); ?> kg. / <?php echo format_pcs($crsh_data['totalStrP'] ?? 0); ?> pcs.</div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">CUT SHEET QTY WT. / PCS.</div><div class="info-value"><?php echo format_wt($crsh_data['totalcutsh'] ?? 0); ?> kg. / <?php echo format_pcs($crsh_data['totalPunP'] ?? 0); ?> pcs.</div></div>
-
-                        <div class="col-md-3 col-sm-6"><div class="info-label">SHEARING QTY WT. / PCS.</div><div class="info-value"><?php echo format_wt($crsh_data['totalsher'] ?? 0); ?> kg. / <?php echo format_pcs($crsh_data['totalsherP'] ?? 0); ?> pcs.</div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">PUNCH HOLE QTY WT. / PCS.</div><div class="info-value"><?php echo format_wt($crsh_data['totalPun'] ?? 0); ?> kg. / <?php echo format_pcs($crsh_data['totalPunP'] ?? 0); ?> pcs.</div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">BATCH ANNEAL QTY WT. / PCS.</div><div class="info-value"><?php echo format_wt($crsh_data['totalBatch'] ?? 0); ?> kg. / <?php echo format_pcs($crsh_data['totalBatchP'] ?? 0); ?> pcs.</div></div>
-                        
-                        <div class="col-md-3 col-sm-6">
-                            <div class="info-label">BATCH STATUS</div>
-                            <div class="info-value" style="color:#0284c7; font-weight:700; background-color:#f0f9ff; border-color:#bae6fd;">
-                                <?php echo htmlspecialchars($btch_status !== '' ? $btch_status : '-'); ?>
-                            </div>
-                        </div>
-
-                        <div class="col-md-3 col-sm-6"><div class="info-label">TRANSFER PALLET QTY WT. / PCS.</div><div class="info-value"><?php echo format_wt($crsh_data['totaltran'] ?? 0); ?> kg. / <?php echo format_pcs($crsh_data['totaltranP'] ?? 0); ?> pcs.</div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">ANNEALING QTY WT. / PCS.</div><div class="info-value"><?php echo format_wt($crsh_data['totalAnn'] ?? 0); ?> kg. / <?php echo format_pcs($crsh_data['totalAnnP'] ?? 0); ?> pcs.</div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">COMBINE QTY WT. / PCS.</div><div class="info-value"><?php echo format_wt($crsh_data['totalCom'] ?? 0); ?> kg. / <?php echo format_pcs($crsh_data['totalComP'] ?? 0); ?> pcs.</div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">SORTING QTY WT. / PCS.</div><div class="info-value"><?php echo format_wt($crsh_data['TotalSort'] ?? 0); ?> kg. / <?php echo format_pcs($crsh_data['TotalSortP'] ?? 0); ?> pcs.</div></div>
-
-                        <div class="col-md-3 col-sm-6"><div class="info-label">TAKEOUT QTY WT. / PCS.</div><div class="info-value"><?php echo format_wt($crsh_data['totalTake'] ?? 0); ?> kg. / <?php echo format_pcs($crsh_data['totalTakeP'] ?? 0); ?> pcs.</div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">PACKING QTY WT. / PCS.</div><div class="info-value" style="color:#059669; font-weight:700;"><?php echo format_wt($crsh_data['totalPack'] ?? 0); ?> kg. / <?php echo format_pcs($crsh_data['totalPackP'] ?? 0); ?> pcs.</div></div>
+                <div class="group-card">
+                    <div class="group-card-header header-g2">
+                        <h4 class="group-card-title">⚙️ 2. History Product Process (Weight / Pieces)</h4>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="spec-table" style="margin-bottom: 0;">
+                            <tbody>
+                                <tr>
+                                    <th>Actual Qty</th>
+                                    <td class="val-num val-highlight"><?php echo format_wt($crsh_data['totalAct'] ?? 0); ?><span class="unit-tag">kg</span> / <?php echo format_pcs($crsh_data['totalActP'] ?? 0); ?><span class="unit-tag">pcs</span></td>
+                                    <th>Produce Qty</th>
+                                    <td class="val-num"><?php echo format_wt($crsh_data['totalPro'] ?? 0); ?><span class="unit-tag">kg</span> / <?php echo format_pcs($crsh_data['totalProP'] ?? 0); ?><span class="unit-tag">pcs</span></td>
+                                    <th>Stretcher Qty</th>
+                                    <td class="val-num"><?php echo format_wt($crsh_data['totalStr'] ?? 0); ?><span class="unit-tag">kg</span> / <?php echo format_pcs($crsh_data['totalStrP'] ?? 0); ?><span class="unit-tag">pcs</span></td>
+                                    <th>Cut Sheet Qty</th>
+                                    <td class="val-num"><?php echo format_wt($crsh_data['totalcutsh'] ?? 0); ?><span class="unit-tag">kg</span> / <?php echo format_pcs($crsh_data['totalPunP'] ?? 0); ?><span class="unit-tag">pcs</span></td>
+                                </tr>
+                                <tr>
+                                    <th>Shearing Qty</th>
+                                    <td class="val-num"><?php echo format_wt($crsh_data['totalsher'] ?? 0); ?><span class="unit-tag">kg</span> / <?php echo format_pcs($crsh_data['totalsherP'] ?? 0); ?><span class="unit-tag">pcs</span></td>
+                                    <th>Punch Hole Qty</th>
+                                    <td class="val-num"><?php echo format_wt($crsh_data['totalPun'] ?? 0); ?><span class="unit-tag">kg</span> / <?php echo format_pcs($crsh_data['totalPunP'] ?? 0); ?><span class="unit-tag">pcs</span></td>
+                                    <th>Batch Anneal Qty</th>
+                                    <td class="val-num"><?php echo format_wt($crsh_data['totalBatch'] ?? 0); ?><span class="unit-tag">kg</span> / <?php echo format_pcs($crsh_data['totalBatchP'] ?? 0); ?><span class="unit-tag">pcs</span></td>
+                                    <th>Batch Status</th>
+                                    <td class="val-highlight"><?php echo htmlspecialchars($btch_status !== '' ? $btch_status : '-'); ?></td>
+                                </tr>
+                                <tr>
+                                    <th>Transfer Pallet Qty</th>
+                                    <td class="val-num"><?php echo format_wt($crsh_data['totaltran'] ?? 0); ?><span class="unit-tag">kg</span> / <?php echo format_pcs($crsh_data['totaltranP'] ?? 0); ?><span class="unit-tag">pcs</span></td>
+                                    <th>Annealing Qty</th>
+                                    <td class="val-num"><?php echo format_wt($crsh_data['totalAnn'] ?? 0); ?><span class="unit-tag">kg</span> / <?php echo format_pcs($crsh_data['totalAnnP'] ?? 0); ?><span class="unit-tag">pcs</span></td>
+                                    <th>Combine Qty</th>
+                                    <td class="val-num"><?php echo format_wt($crsh_data['totalCom'] ?? 0); ?><span class="unit-tag">kg</span> / <?php echo format_pcs($crsh_data['totalComP'] ?? 0); ?><span class="unit-tag">pcs</span></td>
+                                    <th>Sorting Qty</th>
+                                    <td class="val-num"><?php echo format_wt($crsh_data['TotalSort'] ?? 0); ?><span class="unit-tag">kg</span> / <?php echo format_pcs($crsh_data['TotalSortP'] ?? 0); ?><span class="unit-tag">pcs</span></td>
+                                </tr>
+                                <tr>
+                                    <th>Takeout Qty</th>
+                                    <td class="val-num"><?php echo format_wt($crsh_data['totalTake'] ?? 0); ?><span class="unit-tag">kg</span> / <?php echo format_pcs($crsh_data['totalTakeP'] ?? 0); ?><span class="unit-tag">pcs</span></td>
+                                    <th>Packing Qty</th>
+                                    <td colspan="5" class="val-num val-stock" style="text-align:left;">
+                                        <?php echo format_wt($crsh_data['totalPack'] ?? 0); ?><span class="unit-tag" style="color:#059669;">kg</span> / <?php echo format_pcs($crsh_data['totalPackP'] ?? 0); ?><span class="unit-tag" style="color:#059669;">pcs</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
 
                 <!-- 3. Coil Information -->
-                <div class="dashboard-card">
-                    <h4 class="card-title-g3">🌀 3. Coil Information</h4>
+                <div class="group-card">
+                    <div class="group-card-header header-g3">
+                        <h4 class="group-card-title">🌀 3. Coil Information</h4>
+                        <?php if ($coil_data): ?>
+                        <span style="font-size: 11px; font-weight: 700; color: #047857;">
+                            COIL NO: <strong style="color:#0f172a;"><?php echo htmlspecialchars($coil_data['COIL_NO'] ?? '-'); ?></strong>
+                        </span>
+                        <?php endif; ?>
+                    </div>
                     <?php if (!$coil_data): ?>
-                        <div class="alert alert-info" style="margin-bottom:0;">ไม่พบข้อมูล Coil อ้างอิงสำหรับ Product นี้</div>
+                        <div style="color: #64748b; padding: 16px; text-align: center;">ไม่พบข้อมูล Coil อ้างอิงสำหรับ Product นี้</div>
                     <?php else: ?>
-                        <div class="row" style="display: flex; flex-wrap: wrap;">
-                            <div class="col-md-3 col-sm-6">
-                                <div class="info-label">COIL NO.</div>
-                                <div class="info-value" style="color:#0284c7; font-weight:700; background-color:#f0f9ff; border-color:#bae6fd;"><?php echo htmlspecialchars($coil_data['COIL_NO'] ?? '-'); ?></div>
-                            </div>
-                            <div class="col-md-3 col-sm-6">
-                                <div class="info-label">PRODUCT REF.</div>
-                                <div class="info-value"><?php echo htmlspecialchars($coil_data['PRODUCT_REFERENCE'] ?? '-'); ?></div>
-                            </div>
-                            <div class="col-md-3 col-sm-6">
-                                <div class="info-label">ALLOY</div>
-                                <div class="info-value"><?php echo htmlspecialchars($coil_data['ALLOY'] ?? '-'); ?></div>
-                            </div>
-                            <div class="col-md-3 col-sm-6">
-                                <div class="info-label">TEMPER</div>
-                                <div class="info-value"><?php echo htmlspecialchars($coil_data['TEMPER'] ?? '-'); ?></div>
-                            </div>
+                        <div class="sub-cat-title">1. Coil Specification & Weights</div>
+                        <div class="table-responsive">
+                            <table class="spec-table">
+                                <tbody>
+                                    <tr>
+                                        <th>Coil No.</th>
+                                        <td class="val-highlight"><?php echo htmlspecialchars($coil_data['COIL_NO'] ?? '-'); ?></td>
+                                        <th>Product Ref.</th>
+                                        <td><?php echo htmlspecialchars($coil_data['PRODUCT_REFERENCE'] ?? '-'); ?></td>
+                                        <th>Alloy</th>
+                                        <td><?php echo htmlspecialchars($coil_data['ALLOY'] ?? '-'); ?></td>
+                                        <th>Temper</th>
+                                        <td><?php echo htmlspecialchars($coil_data['TEMPER'] ?? '-'); ?></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Grade</th>
+                                        <td><?php echo htmlspecialchars($coil_data['GRADE'] ?? '-'); ?></td>
+                                        <th>SG / MG</th>
+                                        <td><?php echo htmlspecialchars(($coil_data['SURFACE_GRADE'] ?? '-').' / '.($coil_data['METALLURGICAL_GRADE'] ?? '-')); ?></td>
+                                        <th>T5 Temp.</th>
+                                        <td><?php echo htmlspecialchars(!empty($coil_data['T5_TEMPERATURE']) ? $coil_data['T5_TEMPERATURE'] : '-'); ?></td>
+                                        <th>Thickness</th>
+                                        <td class="val-num"><?php echo format_dim($coil_data['THICKNESS']); ?></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Width</th>
+                                        <td class="val-num"><?php echo format_wt($coil_data['WIDTH']); ?></td>
+                                        <th>Actual Weight</th>
+                                        <td class="val-num"><?php echo format_wt($coil_data['COIL_ACTUALWEIGHT']); ?><span class="unit-tag">kg</span></td>
+                                        <th>Produce Weight</th>
+                                        <td class="val-num"><?php echo format_wt($coil_data['COIL_PRODUCEWEIGHT']); ?><span class="unit-tag">kg</span></td>
+                                        <th>Scrap Weight</th>
+                                        <td class="val-num val-scrap"><?php echo format_wt($coil_data['COIL_SCRAPWEIGHT']); ?><span class="unit-tag" style="color:#dc2626;">kg</span></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Adjust Weight</th>
+                                        <td class="val-num"><?php echo format_wt($coil_data['COIL_ADJUSTWEIGHT']); ?><span class="unit-tag">kg</span></td>
+                                        <th>Balance Weight</th>
+                                        <td colspan="5" class="val-num val-stock" style="text-align:left;">
+                                            <?php echo format_wt($coil_data['COIL_BALANCEWEIGHT']); ?><span class="unit-tag" style="color:#059669;">kg</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
 
-                            <div class="col-md-3 col-sm-6">
-                                <div class="info-label">GRADE</div>
-                                <div class="info-value"><?php echo htmlspecialchars($coil_data['GRADE'] ?? '-'); ?></div>
-                            </div>
-                            <div class="col-md-3 col-sm-6">
-                                <div class="info-label">SURFACE GRADE</div>
-                                <div class="info-value"><?php echo htmlspecialchars($coil_data['SURFACE_GRADE'] ?? '-'); ?></div>
-                            </div>
-                            <div class="col-md-3 col-sm-6">
-                                <div class="info-label">METALLURGICAL GRADE</div>
-                                <div class="info-value"><?php echo htmlspecialchars($coil_data['METALLURGICAL_GRADE'] ?? '-'); ?></div>
-                            </div>
-                            <div class="col-md-3 col-sm-6">
-                                <div class="info-label">T5 TEMPERATURE</div>
-                                <div class="info-value"><?php echo htmlspecialchars(!empty($coil_data['T5_TEMPERATURE']) ? $coil_data['T5_TEMPERATURE'] : '-'); ?></div>
-                            </div>
-
-                            <div class="col-md-3 col-sm-6">
-                                <div class="info-label">THICKNESS</div>
-                                <div class="info-value"><?php echo format_dim($coil_data['THICKNESS']); ?></div>
-                            </div>
-                            <div class="col-md-3 col-sm-6">
-                                <div class="info-label">WIDTH</div>
-                                <div class="info-value"><?php echo format_wt($coil_data['WIDTH']); ?></div>
-                            </div>
-                            <div class="col-md-3 col-sm-6">
-                                <div class="info-label">ACTUAL WEIGHT</div>
-                                <div class="info-value"><?php echo format_wt($coil_data['COIL_ACTUALWEIGHT']); ?> kg.</div>
-                            </div>
-                            <div class="col-md-3 col-sm-6">
-                                <div class="info-label">PRODUCE WEIGHT</div>
-                                <div class="info-value"><?php echo format_wt($coil_data['COIL_PRODUCEWEIGHT']); ?> kg.</div>
-                            </div>
-
-                            <div class="col-md-4 col-sm-4">
-                                <div class="info-label">SCRAP WEIGHT</div>
-                                <div class="info-value" style="color:#b91c1c; font-weight:700; background-color:#fef2f2; border-color:#fecaca;"><?php echo format_wt($coil_data['COIL_SCRAPWEIGHT']); ?> kg.</div>
-                            </div>
-                            <div class="col-md-4 col-sm-4">
-                                <div class="info-label">ADJUST WEIGHT</div>
-                                <div class="info-value"><?php echo format_wt($coil_data['COIL_ADJUSTWEIGHT']); ?> kg.</div>
-                            </div>
-                            <div class="col-md-4 col-sm-4">
-                                <div class="info-label">BALANCE WEIGHT</div>
-                                <div class="info-value" style="color:#059669; font-weight:700; background-color:#ecfdf5; border-color:#a7f3d0;"><?php echo format_wt($coil_data['COIL_BALANCEWEIGHT']); ?> kg.</div>
-                            </div>
-
-                            <div class="col-md-12 col-sm-12" style="width: 100%; margin-top: 5px;">
-                                <div class="info-label">COIL INSPECT REMARK</div>
-                                <div class="info-value" style="background-color:#eff6ff; border-color:#bfdbfe; color:#1e40af; min-height:48px;">
-                                    <?php echo htmlspecialchars(!empty($coil_data['COIL_INSP_REMARK']) ? $coil_data['COIL_INSP_REMARK'] : '-'); ?>
-                                </div>
-                            </div>
-
-                            <div class="col-md-12 col-sm-12" style="width: 100%; margin-top: 5px;">
-                                <div class="info-label">PRODUCT INSPECT REMARK</div>
-                                <div class="info-value" style="background-color:#f0fdf4; border-color:#bbf7d0; color:#166534; min-height:48px;">
-                                    <?php echo htmlspecialchars(!empty($coil_data['PROD_INSP_REMARK']) ? $coil_data['PROD_INSP_REMARK'] : '-'); ?>
-                                </div>
-                            </div>
-
+                        <div class="sub-cat-title">2. Inspection Remarks</div>
+                        <div class="table-responsive">
+                            <table class="spec-table" style="margin-bottom: 0;">
+                                <tbody>
+                                    <tr>
+                                        <th>Coil Inspect Remark</th>
+                                        <td colspan="7" class="val-remark"><?php echo htmlspecialchars(!empty($coil_data['COIL_INSP_REMARK']) ? $coil_data['COIL_INSP_REMARK'] : '-'); ?></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Product Inspect Remark</th>
+                                        <td colspan="7" class="val-remark"><?php echo htmlspecialchars(!empty($coil_data['PROD_INSP_REMARK']) ? $coil_data['PROD_INSP_REMARK'] : '-'); ?></td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         </div>
                     <?php endif; ?>
                 </div>
 
                 <!-- 4. Product Defect -->
-                <div class="dashboard-card">
-                    <h4 class="card-title-g4">⚠️ 4. Product Defect Details</h4>
+                <div class="group-card">
+                    <div class="group-card-header header-g4">
+                        <h4 class="group-card-title">⚠️ 4. Product Defect Details</h4>
+                    </div>
                     <div class="table-responsive">
                         <table class="table custom-job-table">
                             <thead>
@@ -499,7 +676,7 @@ function format_dim($value) {
                             <tbody>
                                 <?php if (empty($defect_list)): ?>
                                     <tr>
-                                        <td colspan="4" align="center" style="color: #64748b; padding: 20px;">
+                                        <td colspan="4" align="center" style="color: #64748b; padding: 16px;">
                                             No defect records found for this product.
                                         </td>
                                     </tr>

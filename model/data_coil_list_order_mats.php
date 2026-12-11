@@ -14,6 +14,8 @@ if (!empty($searchdata)) {
     $sql = "SELECT 
                 COIL_NO, 
                 PRODUCT_REFERENCE, 
+                PRIMARY_SMELT,
+                SECONDARY_SMELT,
                 COIL_TYPE, 
                 ALLOY, 
                 TEMPER, 
@@ -38,19 +40,21 @@ if (!empty($searchdata)) {
     while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
         $data[$i][0]  = $row['COIL_NO'] ?? '';
         $data[$i][1]  = $row['PRODUCT_REFERENCE'] ?? '';
-        $data[$i][2]  = $row['COIL_TYPE'] ?? '';
-        $data[$i][3]  = $row['ALLOY'] ?? '';
-        $data[$i][4]  = $row['TEMPER'] ?? '';
-        $data[$i][5]  = $row['GRADE'] ?? '';
-        $data[$i][6]  = number_format((float)($row['THICKNESS'] ?? 0), 2);
-        $data[$i][7]  = number_format((float)($row['WIDTH'] ?? 0), 2);
-        $data[$i][8]  = $row['SURFACE_GRADE'] ?? '';
-        $data[$i][9]  = $row['METALLURGICAL_GRADE'] ?? '';
-        $data[$i][10] = number_format((float)($row['COIL_ACTUALWEIGHT'] ?? 0), 2);
-        $data[$i][11] = number_format((float)($row['COIL_BALANCEWEIGHT'] ?? 0), 2);
-        $data[$i][12] = $row['COIL_WORKPROCESS'] ?? '';
-        $data[$i][13] = $row['COIL_NEXTPROCESS'] ?? '';
-        $data[$i][14] = $row['COIL_STATUS'] ?? '';
+        $data[$i][2]  = $row['PRIMARY_SMELT'] ?? '';
+        $data[$i][3]  = $row['SECONDARY_SMELT'] ?? '';
+        $data[$i][4]  = $row['COIL_TYPE'] ?? '';
+        $data[$i][5]  = $row['ALLOY'] ?? '';
+        $data[$i][6]  = $row['TEMPER'] ?? '';
+        $data[$i][7]  = $row['GRADE'] ?? '';
+        $data[$i][8]  = number_format((float)($row['THICKNESS'] ?? 0), 2);
+        $data[$i][9]  = number_format((float)($row['WIDTH'] ?? 0), 2);
+        $data[$i][10]  = $row['SURFACE_GRADE'] ?? '';
+        $data[$i][11]  = $row['METALLURGICAL_GRADE'] ?? '';
+        $data[$i][12] = number_format((float)($row['COIL_ACTUALWEIGHT'] ?? 0), 2);
+        $data[$i][13] = number_format((float)($row['COIL_BALANCEWEIGHT'] ?? 0), 2);
+        $data[$i][14] = $row['COIL_WORKPROCESS'] ?? '';
+        $data[$i][15] = $row['COIL_NEXTPROCESS'] ?? '';
+        $data[$i][16] = $row['COIL_STATUS'] ?? '';
 
         $i++;
     }

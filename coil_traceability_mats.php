@@ -331,6 +331,8 @@ $group_func = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], E
                             <tr>   
                                 <th>COIL NO</th>
                                 <th>PRODUCT REFERENCE</th>
+                                <th>PRIMARY SMELT</th>
+                                <th>SECONDARY SMELT</th>
                                 <th>COIL TYPE</th>
                                 <th>ALLOY</th>
                                 <th>TEMPER</th>

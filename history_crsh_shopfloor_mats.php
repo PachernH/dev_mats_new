@@ -72,25 +72,25 @@ if (!empty($product_no)) {
         $net_weight     = floatval($row_pack['PACK_NETWEIGHT'] ?? 0);
         $package_weight = floatval($row_pack['PACK_PACKAGEWEIGHT'] ?? 0);
         
-        $net_piece = ($weight_piece != 0) ? round($net_weight / $weight_piece) : 0;
+        $net_piece    = ($weight_piece != 0) ? round($net_weight / $weight_piece) : 0;
         $gross_weight = $net_weight + $package_weight;
 
         $pack_data = [
-            'TRANSFER_NO'      => $row_pack['TRANSFER_NO'] ?? '-',
-            'TRANSFER_DATE'    => $row_pack['TRANSFER_DATE'] ?? '-',
-            'PACK_DATE'        => $row_pack['PACK_DATE'] ?? '-',
-            'PACK_NETWEIGHT'   => $net_weight,
+            'TRANSFER_NO'        => $row_pack['TRANSFER_NO'] ?? '-',
+            'TRANSFER_DATE'      => $row_pack['TRANSFER_DATE'] ?? '-',
+            'PACK_DATE'          => $row_pack['PACK_DATE'] ?? '-',
+            'PACK_NETWEIGHT'     => $net_weight,
             'PACK_PACKAGEWEIGHT' => $package_weight,
-            'PACK_NETPIECE'    => $net_piece,
-            'PACK_GROSSWEIGHT' => $gross_weight,
-            'PACK_REMARK'      => $row_pack['PACK_REMARK'] ?? '-',
-            'PACK_OPERATOR'    => trim(($row_pack['PACK_OPERATOR1'] ?? '') . " " . ($row_pack['PACK_OPERATEDATE'] ?? '')),
-            'PACK_UPDATE'      => trim(($row_pack['PACK_UPDATE'] ?? '') . " " . ($row_pack['PACK_UPDATEDATE'] ?? ''))
+            'PACK_NETPIECE'      => $net_piece,
+            'PACK_GROSSWEIGHT'   => $gross_weight,
+            'PACK_REMARK'        => $row_pack['PACK_REMARK'] ?? '-',
+            'PACK_OPERATOR'      => trim(($row_pack['PACK_OPERATOR1'] ?? '') . " " . ($row_pack['PACK_OPERATEDATE'] ?? '')),
+            'PACK_UPDATE'        => trim(($row_pack['PACK_UPDATE'] ?? '') . " " . ($row_pack['PACK_UPDATEDATE'] ?? ''))
         ];
     }
 
     /*** 2. List Pallet Combine (CMBNPROD1) ***/
-    $sql_cmb = "SELECT PRODUCT_NO,PRODUCT_REFERENCE,CMBN_WEIGHT,CMBN_PIECE,CMBN_OPERATOR FROM CMBNPROD1 WHERE PRODUCT_NO = :product_no";
+    $sql_cmb = "SELECT PRODUCT_NO, PRODUCT_REFERENCE, CMBN_WEIGHT, CMBN_PIECE, CMBN_OPERATOR FROM CMBNPROD1 WHERE PRODUCT_NO = :product_no";
     $stmt_cmb = $conn->prepare($sql_cmb);
     $stmt_cmb->bindParam(':product_no', $product_no, PDO::PARAM_STR);
     $stmt_cmb->execute();
@@ -153,127 +153,173 @@ if (!empty($product_no)) {
     $scrap_list = $stmt_scrap->fetchAll(PDO::FETCH_ASSOC);
 }
 
-// ฟังก์ชันช่วยจัดรูปแบบจำนวนชิ้น (Pcs)
+// ฟังก์ชันช่วยจัดรูปแบบตัวเลข
 function format_pcs($value) {
-    if (function_exists('fmt0')) {
-        return fmt0($value);
-    }
-    return number_format((float)($value ?? 0), 0);
+    return function_exists('fmt0') ? fmt0($value) : number_format((float)($value ?? 0), 0);
 }
-
-// ฟังก์ชันช่วยจัดรูปแบบน้ำหนัก (Weight 2 ทศนิยม)
 function format_wt($value) {
-    if (function_exists('fmt2')) {
-        return fmt2($value);
-    }
-    return number_format((float)($value ?? 0), 2);
+    return function_exists('fmt2') ? fmt2($value) : number_format((float)($value ?? 0), 2);
 }
 ?>
 <!doctype html>
 <html lang="en">
 <head>
-    <title>Meyer Aluminium Thailand Co.,LTD.</title>
+    <title>Meyer Aluminium Thailand Co.,LTD. - Shop Floor History</title>
     <?php include 'include/header.php';?>
     <link href="assets-graph/styles.css" rel="stylesheet" />
 
     <style>
+        /* สไตล์อ้างอิงจาก job_order_view_mats.php */
         body { 
             font-family: 'Segoe UI', 'Tahoma', 'Sarabun', sans-serif;
-            background-color: #f8fafc;
-            color: #334155;
+            background-color: #f1f5f9; 
+            color: #1e293b; 
             -webkit-font-smoothing: antialiased;
         }
-        .main-panel { background-color: #f8fafc !important; }
-        .main-panel .content { padding: 20px 20px !important; }
-
-        .dashboard-card {
-            background: #ffffff;
-            border-radius: 12px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.1);
-            padding: 24px;
-            margin-bottom: 24px;
-            border: 1px solid #e2e8f0;
-        }
-
-        /* หัวข้อทั้ง 5 ส่วน */
-        .card-title-g1 { color: #1e40af; border-bottom: 2px solid #bfdbfe; padding-bottom: 10px; font-weight: 700; font-size: 18px; margin-top: 0; margin-bottom: 20px; }
-        .card-title-g2 { color: #0369a1; border-bottom: 2px solid #bae6fd; padding-bottom: 10px; font-weight: 700; font-size: 18px; margin-top: 0; margin-bottom: 20px; }
-        .card-title-g3 { color: #047857; border-bottom: 2px solid #a7f3d0; padding-bottom: 10px; font-weight: 700; font-size: 18px; margin-top: 0; margin-bottom: 20px; }
-        .card-title-g4 { color: #d97706; border-bottom: 2px solid #fde68a; padding-bottom: 10px; font-weight: 700; font-size: 18px; margin-top: 0; margin-bottom: 20px; }
-        .card-title-g5 { color: #b91c1c; border-bottom: 2px solid #fca5a5; padding-bottom: 10px; font-weight: 700; font-size: 18px; margin-top: 0; margin-bottom: 20px; }
-
-        .info-label { 
-            font-size: 11px; 
-            font-weight: 700; 
-            color: #64748b; 
-            text-transform: uppercase; 
-            letter-spacing: 0.5px;
-            margin-bottom: 4px; 
-        }
-        .info-value { 
-            font-size: 14px; 
-            font-weight: 600; 
-            color: #0f172a; 
-            margin-bottom: 16px; 
-            word-break: break-all; 
-            background-color: #f8fafc;
-            padding: 8px 12px;
-            border-radius: 6px;
-            border: 1px solid #f1f5f9;
-            min-height: 38px;
-            display: flex;
-            align-items: center;
-        }
-
-        .table-responsive {
-            border: none !important;
-            margin-top: 10px;
-        }
-        .custom-job-table {
-            border-collapse: separate;
-            border-spacing: 0;
-            width: 100% !important;
-        }
-        .custom-job-table thead th {
-            background-color: #f1f5f9;
-            color: #475569;
-            font-weight: 700;
-            text-transform: uppercase;
-            font-size: 12px;
-            letter-spacing: 0.5px;
-            padding: 12px 10px;
-            border-bottom: 2px solid #e2e8f0;
-            white-space: nowrap;
-        }
-        .custom-job-table tbody td {
-            padding: 10px;
-            vertical-align: middle;
-            border-bottom: 1px solid #f1f5f9;
-            font-size: 13px;
-            line-height: 1.5;
-            color: #334155;
-            white-space: nowrap;
-        }
-
-        .btn-back {
-            background-color: #64748b;
-            color: #ffffff;
-            font-weight: 700;
-            font-size: 16px;
-            padding: 10px 24px;
+        .main-panel { background-color: #f1f5f9 !important; }
+        .main-panel .content { padding: 14px 18px !important; }
+        
+        .group-card {
+            background: #ffffff; 
             border-radius: 8px;
-            border: none;
-            transition: all 0.2s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            padding: 12px 16px; 
+            margin-bottom: 12px; 
+            border: 1px solid #cbd5e1;
         }
-        .btn-back:hover { background-color: #475569; color: #ffffff; }
+        .group-card-header {
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            border-bottom: 1.5px solid #cbd5e1; 
+            padding-bottom: 6px; 
+            margin-bottom: 10px;
+        }
+        .group-card-title {
+            font-size: 12.5px; 
+            font-weight: 700; 
+            color: #1e293b;
+            text-transform: uppercase; 
+            letter-spacing: 0.5px; 
+            margin: 0;
+        }
+
+        .f-label {
+            font-size: 10.5px; 
+            font-weight: 700; 
+            color: #1d4ed8; 
+            margin-bottom: 2px;
+            letter-spacing: 0.3px; 
+            text-transform: uppercase; 
+            display: block;
+        }
+        .f-view-box {
+            background-color: #f8fafc; 
+            border: 1px solid #cbd5e1; 
+            border-radius: 4px;
+            padding: 4px 8px; 
+            font-size: 12px; 
+            font-weight: 700; 
+            color: #0f172a;
+            min-height: 28px; 
+            display: flex; 
+            align-items: center;
+            word-break: break-word;
+        }
+        .f-view-box-accent {
+            background-color: #eff6ff; 
+            border-color: #93c5fd; 
+            color: #1d4ed8; 
+            font-weight: 800;
+        }
+        .f-view-box-success {
+            background-color: #ecfdf5; 
+            border-color: #6ee7b7; 
+            color: #047857; 
+            font-weight: 800;
+        }
+        .f-view-box-danger {
+            background-color: #fef2f2; 
+            border-color: #fca5a5; 
+            color: #b91c1c; 
+            font-weight: 800;
+        }
+
+        .btn-act-back {
+            background-color: #475569; 
+            color: #fff; 
+            font-weight: 600; 
+            font-size: 12px;
+            height: 32px; 
+            padding: 0 14px; 
+            border-radius: 6px; 
+            border: none; 
+            cursor: pointer; 
+            text-decoration: none;
+            display: inline-flex; 
+            align-items: center; 
+            gap: 4px;
+            transition: background-color 0.15s;
+        }
+        .btn-act-back:hover { background-color: #334155; color: #fff; }
+
+        /* ตารางสไตล์ cmp-table จาก job_order_view_mats */
+        .cmp-table { width: 100%; border-collapse: collapse; }
+        .cmp-table th {
+            background-color: #f8fafc; 
+            color: #475569; 
+            font-size: 10.5px; 
+            font-weight: 700;
+            padding: 5px 8px; 
+            border: 1px solid #cbd5e1; 
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .cmp-table td { 
+            padding: 4px 8px; 
+            border: 1px solid #cbd5e1; 
+            font-size: 11.5px; 
+            font-weight: 600;
+            color: #1e293b;
+            white-space: nowrap;
+        }
+        .cmp-table tfoot td {
+            background-color: #f8fafc;
+            border: 1px solid #cbd5e1;
+            padding: 5px 8px;
+            font-size: 12px;
+            font-weight: 800;
+        }
+        .cmp-table tbody tr:hover {
+            background-color: #f1f5f9;
+        }
+
+        .proc-badge {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-size: 10.5px;
+            font-weight: 700;
+            background-color: #e2e8f0;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
+        .proc-badge-next {
+            background-color: #e0f2fe;
+            color: #0369a1;
+            border-color: #7dd3fc;
+        }
+        .sub-section-divider {
+            border-top: 1px dashed #cbd5e1;
+            margin: 8px 0;
+            padding-top: 6px;
+        }
     </style>
 </head>
 <body>
 
 <div class="wrapper">
-
-<?php $menu = 'HI';?>
-
+    <?php $menu = 'HI'; ?>
     <?php 
     if (!empty($folder_func) && !empty($group_func)) {
         include 'include/'.$folder_func.'/navigation.php'; 
@@ -290,114 +336,221 @@ function format_wt($value) {
                         <span class="icon-bar"></span>
                         <span class="icon-bar"></span>
                     </button>
-                    <a class="navbar-brand" style="font-weight:700; color:#1e293b; font-size: 20px;" href="history_crsh_log_mats.php?func=<?php echo $folder_func ?>">Circle or Sheet Information</a>
+                    <a class="navbar-brand" style="font-weight:700; color:#1e293b; font-size: 18px;" href="history_crsh_log_mats.php?func=<?php echo $folder_func ?>">
+                        Circle or Sheet Information
+                    </a>
                 </div>
                 <?php include 'include/navbar.php';?>
             </div>
         </nav>
         
-        <div class="container-fluid" style="padding-top: 20px;">
+        <div class="container-fluid" style="padding-top: 15px;">
             
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                <h3 style="margin:0; font-weight:700; color:#1e293b; font-size: 24px;">
-                    📦 Shop Floor Details: <span style="color:#2563eb;"><a href="history_crsh_log_mats.php?func=<?php echo $folder_func ?>&pno=<?php echo $product_no ?>"><?php echo htmlspecialchars($product_no); ?></a></span>
-                </h3>
-                <div>
-                    <button type="button" class="btn btn-back" onclick="back_home()">
-                       ⬅️ Back
-                    </button>
+            <!-- Top Action Bar -->
+            <div class="group-card" style="padding: 8px 14px; margin-bottom: 12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div style="display:flex; align-items:center; gap: 10px;">
+                        <button type="button" class="btn-act-back" onclick="back_home()">
+                            ⬅️ BACK
+                        </button>
+                        <span style="font-weight:700; font-size:15px; color:#1e293b;">
+                            SHOP FLOOR DETAILS: 
+                            <a href="history_crsh_log_mats.php?func=<?php echo $folder_func ?>&pno=<?php echo $product_no ?>" style="color:#1d4ed8; text-decoration:underline;">
+                                <?php echo htmlspecialchars($product_no); ?>
+                            </a>
+                        </span>
+                    </div>
+                    <?php if (!empty($coil_no)): ?>
+                        <div class="f-view-box f-view-box-accent" style="height:26px; font-size:11.5px;">
+                            COIL NO: <?php echo htmlspecialchars($coil_no); ?>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </div>
 
             <?php if (empty($product_no)): ?>
-                <div class="dashboard-card">
-                    <div class="alert alert-warning" style="margin:0;">
+                <div class="group-card">
+                    <div class="alert alert-warning" style="margin:0; font-size: 13px;">
                         Please specify a valid <strong>PRODUCT_NO</strong>.
                     </div>
                 </div>
             <?php else: ?>
 
-                <!-- 1. Packing Information -->
-                <div class="dashboard-card">
-                    <h4 class="card-title-g1">📦 1. Packing Information</h4>
-                    <?php if (!$pack_data): ?>
-                        <div class="alert alert-info" style="margin:0;">ไม่พบข้อมูล Packing Information สำหรับ Product No. นี้</div>
-                    <?php else: ?>
-                        <div class="row">
-                            <div class="col-md-3 col-sm-6"><div class="info-label">TRANSFER NO.</div><div class="info-value" style="color:#2563eb; font-weight:700; background-color:#eff6ff; border-color:#bfdbfe;"><?php echo htmlspecialchars($pack_data['TRANSFER_NO']); ?></div></div>
-                            <div class="col-md-3 col-sm-6"><div class="info-label">TRANSFER DATE</div><div class="info-value"><?php echo htmlspecialchars($pack_data['TRANSFER_DATE']); ?></div></div>
-                            <div class="col-md-3 col-sm-6"><div class="info-label">PACK DATE</div><div class="info-value"><?php echo htmlspecialchars($pack_data['PACK_DATE']); ?></div></div>
-                            <div class="col-md-3 col-sm-6"><div class="info-label">PACKAGE WEIGHT</div><div class="info-value"><?php echo format_wt($pack_data['PACK_PACKAGEWEIGHT']); ?> kg.</div></div>
+                <!-- TOP SECTION: 2 COLUMNS (สไตล์เดียวกับ job_order_view_mats) -->
+                <div class="row">
+                    
+                    <!-- ================= LEFT COLUMN: 1. PACKING INFORMATION ================= -->
+                    <div class="col-md-6" style="padding-right: 6px;">
+                        <div class="group-card">
+                            <div class="group-card-header">
+                                <h4 class="group-card-title">1. Packing Information</h4>
+                                <?php if ($pack_data): ?>
+                                    <span class="f-view-box f-view-box-success" style="height:22px; padding:0 8px; font-size:10.5px;">
+                                        PACKED
+                                    </span>
+                                <?php endif; ?>
+                            </div>
 
-                            <div class="col-md-4 col-sm-4"><div class="info-label">NET WEIGHT</div><div class="info-value"><?php echo format_wt($pack_data['PACK_NETWEIGHT']); ?> kg.</div></div>
-                            <div class="col-md-4 col-sm-4"><div class="info-label">NET PIECE</div><div class="info-value" style="color:#059669; font-weight:700;"><?php echo format_pcs($pack_data['PACK_NETPIECE']); ?> pcs.</div></div>
-                            <div class="col-md-4 col-sm-4"><div class="info-label">GROSS WEIGHT</div><div class="info-value" style="color:#2563eb; font-weight:700;"><?php echo format_wt($pack_data['PACK_GROSSWEIGHT']); ?> kg.</div></div>
+                            <?php if (!$pack_data): ?>
+                                <div style="padding: 24px 12px; text-align: center; color: #64748b; background-color: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 6px; font-size: 12.5px; font-weight: 600;">
+                                    ไม่พบข้อมูล Packing Information สำหรับ Product No. นี้
+                                </div>
+                            <?php else: ?>
+                                <div class="row" style="margin-bottom: 6px;">
+                                    <div class="col-xs-4">
+                                        <span class="f-label">Transfer No.</span>
+                                        <div class="f-view-box f-view-box-accent"><?php echo htmlspecialchars($pack_data['TRANSFER_NO']); ?></div>
+                                    </div>
+                                    <div class="col-xs-4">
+                                        <span class="f-label">Transfer Date</span>
+                                        <div class="f-view-box"><?php echo htmlspecialchars($pack_data['TRANSFER_DATE']); ?></div>
+                                    </div>
+                                    <div class="col-xs-4">
+                                        <span class="f-label">Pack Date</span>
+                                        <div class="f-view-box"><?php echo htmlspecialchars($pack_data['PACK_DATE']); ?></div>
+                                    </div>
+                                </div>
 
-                            <div class="col-md-6 col-sm-6"><div class="info-label">PACKING OPERATOR</div><div class="info-value"><?php echo htmlspecialchars($pack_data['PACK_OPERATOR'] !== '' ? $pack_data['PACK_OPERATOR'] : '-'); ?></div></div>
-                            <div class="col-md-6 col-sm-6"><div class="info-label">USER UPDATE</div><div class="info-value"><?php echo htmlspecialchars($pack_data['PACK_UPDATE'] !== '' ? $pack_data['PACK_UPDATE'] : '-'); ?></div></div>
+                                <!-- หมวดน้ำหนักและจำนวนชิ้น -->
+                                <div class="sub-section-divider">
+                                    <span class="f-label" style="color:#475569; margin-bottom:4px;">Weight & Piece Summary</span>
+                                    <div class="row">
+                                        <div class="col-xs-3" style="padding-right:4px;">
+                                            <span class="f-label">Net Wt. (kg)</span>
+                                            <div class="f-view-box"><?php echo format_wt($pack_data['PACK_NETWEIGHT']); ?></div>
+                                        </div>
+                                        <div class="col-xs-3" style="padding:0 4px;">
+                                            <span class="f-label">Pkg Wt. (kg)</span>
+                                            <div class="f-view-box"><?php echo format_wt($pack_data['PACK_PACKAGEWEIGHT']); ?></div>
+                                        </div>
+                                        <div class="col-xs-3" style="padding:0 4px;">
+                                            <span class="f-label">Gross Wt. (kg)</span>
+                                            <div class="f-view-box f-view-box-accent"><?php echo format_wt($pack_data['PACK_GROSSWEIGHT']); ?></div>
+                                        </div>
+                                        <div class="col-xs-3" style="padding-left:4px;">
+                                            <span class="f-label">Net Pcs.</span>
+                                            <div class="f-view-box f-view-box-success"><?php echo format_pcs($pack_data['PACK_NETPIECE']); ?></div>
+                                        </div>
+                                    </div>
+                                </div>
 
-                            <div class="col-md-12 col-sm-12" style="width: 100%;">
-                                <div class="info-label">PACK REMARK</div>
-                                <div class="info-value" style="background-color:#eff6ff; border-color:#bfdbfe; color:#1e40af; min-height:42px;">
-                                    <?php echo htmlspecialchars($pack_data['PACK_REMARK'] !== '' ? $pack_data['PACK_REMARK'] : '-'); ?>
+                                <!-- หมวดผู้บันทึกและหมายเหตุ -->
+                                <div class="sub-section-divider" style="margin-bottom:0;">
+                                    <div class="row" style="margin-bottom: 6px;">
+                                        <div class="col-xs-6">
+                                            <span class="f-label">Packing Operator</span>
+                                            <div class="f-view-box"><?php echo htmlspecialchars($pack_data['PACK_OPERATOR'] !== '' ? $pack_data['PACK_OPERATOR'] : '-'); ?></div>
+                                        </div>
+                                        <div class="col-xs-6">
+                                            <span class="f-label">User Update</span>
+                                            <div class="f-view-box"><?php echo htmlspecialchars($pack_data['PACK_UPDATE'] !== '' ? $pack_data['PACK_UPDATE'] : '-'); ?></div>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-xs-12">
+                                            <span class="f-label">Pack Remark</span>
+                                            <div class="f-view-box" style="font-family: monospace; font-size: 11.5px;">
+                                                <?php echo htmlspecialchars($pack_data['PACK_REMARK'] !== '' ? $pack_data['PACK_REMARK'] : '-'); ?>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                    <!-- ================= RIGHT COLUMN: 2. SORTING & 3. PALLET COMBINE ================= -->
+                    <div class="col-md-6" style="padding-left: 6px;">
+                        
+                        <!-- Group 2: Pallet Scrap from Sort -->
+                        <div class="group-card">
+                            <div class="group-card-header">
+                                <h4 class="group-card-title">2. Pallet Sorting Summary</h4>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-xs-6">
+                                    <span class="f-label">Accept Weight (kg.)</span>
+                                    <div class="f-view-box f-view-box-success">
+                                        <?php echo format_wt($sort_data['SORT_ACCEPTWEIGHT'] ?? 0); ?> kg.
+                                    </div>
+                                </div>
+                                <div class="col-xs-6">
+                                    <span class="f-label">Reject Weight / Scrap (kg.)</span>
+                                    <div class="f-view-box f-view-box-danger">
+                                        <?php echo format_wt($sort_data['SORT_REJECTWEIGHT'] ?? 0); ?> kg.
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    <?php endif; ?>
-                </div>
 
-                <!-- 2. List Pallet Combine -->
-                <div class="dashboard-card">
-                    <h4 class="card-title-g2">🔗 2. Pallet Combine List</h4>
-                    <div class="table-responsive">
-                        <table class="table custom-job-table">
-                            <thead>
-                                <tr>
-                                    <th style="text-align: center; width: 60px;">#</th>
-                                    <th>Main Product No</th>
-                                    <th>Combined Product Ref</th>
-                                    <th style="text-align: right;">Combine Weight (kg.)</th>
-                                    <th style="text-align: right;">Combine PIECE (ps)</th>
-                                    <th style="text-align: right;">OPERATOR</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <?php if (empty($pallet_combine)): ?>
-                                    <tr>
-                                        <td colspan="3" align="center" style="color: #64748b; padding: 15px;">
-                                            No pallet combine records found.
-                                        </td>
-                                    </tr>
-                                <?php else: ?>
-                                    <?php foreach ($pallet_combine as $idx => $row): ?>
+                        <!-- Group 3: List Pallet Combine -->
+                        <div class="group-card">
+                            <div class="group-card-header">
+                                <h4 class="group-card-title">3. Pallet Combine List</h4>
+                                <span style="font-size:10.5px; font-weight:700; color:#1d4ed8;">
+                                    TOTAL: <?php echo count($pallet_combine); ?>
+                                </span>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="cmp-table">
+                                    <thead>
                                         <tr>
-                                            <td align="center"><?php echo $idx + 1; ?></td>
-                                            <td style="font-weight: 700; color: #0284c7;"><?php echo htmlspecialchars($row['PRODUCT_NO'] ?? '-'); ?></td>
-                                            <td style="font-weight: 700; color: #0284c7;"><?php echo htmlspecialchars($row['PRODUCT_REFERENCE'] ?? '-'); ?></td>
-                                            <td align="right" style="font-weight: 700;"><?php echo format_wt($row['CMBN_WEIGHT']); ?></td>
-                                            <td align="right" style="font-weight: 700;"><?php echo format_wt($row['CMBN_PIECE']); ?></td>
-                                            <td align="right" style="font-weight: 700; color: #0284c7;"><?php echo htmlspecialchars($row['CMBN_OPERATOR'] ?? '-'); ?></td>
+                                            <th style="text-align: center; width: 36px;">#</th>
+                                            <th style="text-align: left;">Main Product</th>
+                                            <th style="text-align: left;">Combined Ref</th>
+                                            <th style="text-align: right;">Weight (kg.)</th>
+                                            <th style="text-align: right;">Pieces</th>
+                                            <th style="text-align: center;">Operator</th>
                                         </tr>
-                                    <?php endforeach; ?>
-                                <?php endif; ?>
-                            </tbody>
-                        </table>
+                                    </thead>
+                                    <tbody>
+                                        <?php if (empty($pallet_combine)): ?>
+                                            <tr>
+                                                <td colspan="6" align="center" style="color: #64748b; padding: 12px;">
+                                                    No pallet combine records found.
+                                                </td>
+                                            </tr>
+                                        <?php else: ?>
+                                            <?php foreach ($pallet_combine as $idx => $row): ?>
+                                                <tr>
+                                                    <td align="center" style="color:#64748b;"><?php echo $idx + 1; ?></td>
+                                                    <td style="font-weight: 700; color: #1d4ed8;"><?php echo htmlspecialchars($row['PRODUCT_NO'] ?? '-'); ?></td>
+                                                    <td style="font-weight: 700; color: #0369a1;"><?php echo htmlspecialchars($row['PRODUCT_REFERENCE'] ?? '-'); ?></td>
+                                                    <td align="right" style="font-weight: 700;"><?php echo format_wt($row['CMBN_WEIGHT']); ?></td>
+                                                    <td align="right" style="font-weight: 700;"><?php echo format_pcs($row['CMBN_PIECE']); ?></td>
+                                                    <td align="center"><?php echo htmlspecialchars($row['CMBN_OPERATOR'] ?? '-'); ?></td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        <?php endif; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
                     </div>
                 </div>
 
-                <!-- 3. List Pallet Split -->
-                <div class="dashboard-card">
-                    <h4 class="card-title-g3">✂️ 3. Pallet Split List</h4>
-                    <div class="table-responsive">
-                        <table class="table custom-job-table">
+                <!-- BOTTOM SECTION 1: 4. LIST PALLET SPLIT (FULL WIDTH) -->
+                <div class="group-card">
+                    <div class="group-card-header">
+                        <h4 class="group-card-title">4. Pallet Split List</h4>
+                        <span style="font-size:11px; font-weight:700; color:#047857;">
+                            TOTAL SPLIT RECORDS: <?php echo count($pallet_split); ?>
+                        </span>
+                    </div>
+
+                    <div class="table-responsive" style="margin-top: 4px;">
+                        <table class="cmp-table">
                             <thead>
                                 <tr>
-                                    <th style="text-align: center;">#</th>
-                                    <th>Product No</th>
+                                    <th style="text-align: center; width: 36px;">#</th>
+                                    <th style="text-align: left;">Product No</th>
                                     <th style="text-align: center;">Work Process</th>
                                     <th style="text-align: center;">Next Process</th>
-                                    <th style="text-align: right;">Wt. / Piece</th>
-                                    <th style="text-align: right;">Cut Wt. Piece</th>
+                                    <th style="text-align: right;">Wt. / Pc</th>
+                                    <th style="text-align: right;">Cut Wt. / Pc</th>
                                     
                                     <!-- แสดง Header เฉพาะคอลัมน์ที่มีข้อมูลมากกว่า 0 -->
                                     <?php if ($has_split_cols['actual']): ?><th style="text-align: right;">Actual (Wt / Pcs)</th><?php endif; ?>
@@ -424,10 +577,10 @@ function format_wt($value) {
                                 <?php else: ?>
                                     <?php foreach ($pallet_split as $idx => $row): ?>
                                         <tr>
-                                            <td align="center"><?php echo $idx + 1; ?></td>
-                                            <td style="font-weight: 700; color: #059669;"><?php echo htmlspecialchars($row['PRODUCT_NO'] ?? '-'); ?></td>
-                                            <td align="center"><span class="label label-default"><?php echo htmlspecialchars($row['CRSH_WORKPROCESS'] ?? '-'); ?></span></td>
-                                            <td align="center"><span class="label label-info"><?php echo htmlspecialchars($row['CRSH_NEXTPROCESS'] ?? '-'); ?></span></td>
+                                            <td align="center" style="color:#64748b;"><?php echo $idx + 1; ?></td>
+                                            <td style="font-weight: 700; color: #047857;"><?php echo htmlspecialchars($row['PRODUCT_NO'] ?? '-'); ?></td>
+                                            <td align="center"><span class="proc-badge"><?php echo htmlspecialchars($row['CRSH_WORKPROCESS'] ?? '-'); ?></span></td>
+                                            <td align="center"><span class="proc-badge proc-badge-next"><?php echo htmlspecialchars($row['CRSH_NEXTPROCESS'] ?? '-'); ?></span></td>
                                             <td align="right"><?php echo format_wt($row['WEIGHT_PIECE']); ?></td>
                                             <td align="right"><?php echo format_wt($row['CUT_WEIGHTPIECE']); ?></td>
 
@@ -477,7 +630,7 @@ function format_wt($value) {
                                             <?php endif; ?>
 
                                             <?php if ($has_split_cols['pack']): ?>
-                                                <td align="right" style="font-weight:700; color:#2563eb;"><?php echo format_wt($row['CRSH_PACKWEIGHT']); ?> kg. / <?php echo format_pcs($row['CRSH_PACKPIECE']); ?> pcs.</td>
+                                                <td align="right" style="font-weight:700; color:#1d4ed8;"><?php echo format_wt($row['CRSH_PACKWEIGHT']); ?> kg. / <?php echo format_pcs($row['CRSH_PACKPIECE']); ?> pcs.</td>
                                             <?php endif; ?>
                                         </tr>
                                     <?php endforeach; ?>
@@ -487,44 +640,31 @@ function format_wt($value) {
                     </div>
                 </div>
 
-                <!-- 4. List Pallet Scrap from Sort -->
-                <div class="dashboard-card">
-                    <h4 class="card-title-g4">⚖️ 4. Pallet Scrap from Sort</h4>
-                    <div class="row">
-                        <div class="col-md-6 col-sm-6">
-                            <div class="info-label">ACCEPT WEIGHT</div>
-                            <div class="info-value" style="color:#059669; font-weight:700; background-color:#ecfdf5; border-color:#a7f3d0;">
-                                <?php echo format_wt($sort_data['SORT_ACCEPTWEIGHT'] ?? 0); ?> kg.
-                            </div>
-                        </div>
-                        <div class="col-md-6 col-sm-6">
-                            <div class="info-label">REJECT WEIGHT (SCRAP)</div>
-                            <div class="info-value" style="color:#dc2626; font-weight:700; background-color:#fef2f2; border-color:#fecaca;">
-                                <?php echo format_wt($sort_data['SORT_REJECTWEIGHT'] ?? 0); ?> kg.
-                            </div>
-                        </div>
+                <!-- BOTTOM SECTION 2: 5. SCRAP INFORMATION (FULL WIDTH) -->
+                <div class="group-card">
+                    <div class="group-card-header">
+                        <h4 class="group-card-title">5. Scrap Information</h4>
+                        <span style="font-size:11px; font-weight:700; color:#b91c1c;">
+                            TOTAL SCRAP RECORDS: <?php echo count($scrap_list); ?>
+                        </span>
                     </div>
-                </div>
 
-                <!-- 5. List Scrap -->
-                <div class="dashboard-card">
-                    <h4 class="card-title-g5">🗑️ 5. Scrap Information</h4>
-                    <div class="table-responsive">
-                        <table class="table custom-job-table">
+                    <div class="table-responsive" style="margin-top: 4px;">
+                        <table class="cmp-table">
                             <thead>
                                 <tr>
-                                    <th style="text-align: center;">#</th>
-                                    <th>Product No</th>
-                                    <th>Product Ref</th>
-                                    <th>Ref No</th>
-                                    <th>Coil No</th>
-                                    <th>Line Process</th>
-                                    <th>Process</th>
-                                    <th>Scrap From</th>
+                                    <th style="text-align: center; width: 36px;">#</th>
+                                    <th style="text-align: left;">Product No</th>
+                                    <th style="text-align: left;">Product Ref</th>
+                                    <th style="text-align: left;">Ref No</th>
+                                    <th style="text-align: left;">Coil No</th>
+                                    <th style="text-align: center;">Line Process</th>
+                                    <th style="text-align: center;">Process</th>
+                                    <th style="text-align: left;">Scrap From</th>
                                     <th style="text-align: center;">Alloy</th>
-                                    <th style="text-align: right;">Scrap Weight (kg.)</th>
+                                    <th style="text-align: right;">Scrap Wt. (kg.)</th>
                                     <th style="text-align: center;">Location</th>
-                                    <th>Operator / Date</th>
+                                    <th style="text-align: left;">Operator / Date</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -535,24 +675,37 @@ function format_wt($value) {
                                         </td>
                                     </tr>
                                 <?php else: ?>
-                                    <?php foreach ($scrap_list as $idx => $row): ?>
+                                    <?php 
+                                    $total_scrap_wt = 0;
+                                    foreach ($scrap_list as $idx => $row): 
+                                        $total_scrap_wt += floatval($row['SCRP_WEIGHT'] ?? 0);
+                                    ?>
                                         <tr>
-                                            <td align="center"><?php echo $idx + 1; ?></td>
+                                            <td align="center" style="color:#64748b;"><?php echo $idx + 1; ?></td>
                                             <td style="font-weight: 700; color: #b91c1c;"><?php echo htmlspecialchars($row['PRODUCT_NO'] ?? '-'); ?></td>
                                             <td><?php echo htmlspecialchars($row['PRODUCT_REFERENCE'] ?? '-'); ?></td>
                                             <td><?php echo htmlspecialchars($row['REFERENCE_NO'] ?? '-'); ?></td>
                                             <td><?php echo htmlspecialchars($row['COIL_NO'] ?? '-'); ?></td>
-                                            <td><?php echo htmlspecialchars($row['LINE_PROCESS'] ?? '-'); ?></td>
-                                            <td><?php echo htmlspecialchars($row['PROCESS'] ?? '-'); ?></td>
+                                            <td align="center"><?php echo htmlspecialchars($row['LINE_PROCESS'] ?? '-'); ?></td>
+                                            <td align="center"><?php echo htmlspecialchars($row['PROCESS'] ?? '-'); ?></td>
                                             <td><?php echo htmlspecialchars($row['SCRP_FROM'] ?? '-'); ?></td>
                                             <td align="center"><?php echo htmlspecialchars($row['ALLOY'] ?? '-'); ?></td>
-                                            <td align="right" style="font-weight: 700; color: #dc2626;"><?php echo format_wt($row['SCRP_WEIGHT']); ?></td>
+                                            <td align="right" style="font-weight: 700; color: #b91c1c;"><?php echo format_wt($row['SCRP_WEIGHT']); ?></td>
                                             <td align="center"><?php echo htmlspecialchars($row['LOCATION_ID'] ?? '-'); ?></td>
                                             <td><?php echo htmlspecialchars(trim(($row['SCRP_OPERATOR'] ?? '') . " " . ($row['SCRP_OPERATEDATE'] ?? ''))); ?></td>
                                         </tr>
                                     <?php endforeach; ?>
                                 <?php endif; ?>
                             </tbody>
+                            <?php if (!empty($scrap_list)): ?>
+                                <tfoot>
+                                    <tr>
+                                        <td colspan="9" align="right" style="color:#475569;">TOTAL SCRAP WEIGHT (kg.)</td>
+                                        <td align="right" style="color:#b91c1c; background-color:#fef2f2;"><?php echo format_wt($total_scrap_wt); ?></td>
+                                        <td colspan="2"></td>
+                                    </tr>
+                                </tfoot>
+                            <?php endif; ?>
                         </table>
                     </div>
                 </div>
@@ -566,7 +719,6 @@ function format_wt($value) {
     </div>
 </div>
 
-</body>
 <?php include 'include/footer.php';?>
 
 <script>
@@ -575,4 +727,5 @@ function back_home(){
     window.location.assign('history_crsh_log_mats.php?func='+encodeURIComponent(data_fun)); 
 }
 </script>
+</body>
 </html>

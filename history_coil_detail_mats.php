@@ -7,7 +7,6 @@ if (!isset($_SESSION['ID'])) {
     exit();
 }
 
-
 // ดึงค่า COIL และตรวจสอบข้อมูลนำเข้า
 $coil_no = isset($_GET['COIL']) ? htmlspecialchars(trim($_GET['COIL']), ENT_QUOTES, 'UTF-8') : (isset($_GET['coil_no']) ? htmlspecialchars(trim($_GET['coil_no']), ENT_QUOTES, 'UTF-8') : '');
 
@@ -27,14 +26,18 @@ $coil_tree_list = [];
 $scrap_list = [];
 
 if (!empty($coil_no)) {
-    // 1. Query ดึงข้อมูล Coil หลัก (Group 1)
+    // 1. Query ดึงข้อมูล Coil หลัก (Group 1) - เพิ่ม COUNTRY_MELT, COUNTRY_ORIGIN, LOCATION_ID, RSET_NO
     $sql = "SELECT 
-            p.COIL_NO, p.PRIMARY_SMELT,p.SECONDARY_SMELT ,p.PRODUCT_REFERENCE, p.BATCH_NO, p.MATERIAL_IN, p.CSTMSPPL_ID, 
-            p.ALLOY, p.F_TEMPER,p.TEMPER, p.GRADE, p.SURFACE_GRADE, p.METALLURGICAL_GRADE, p.THICKNESS, p.WIDTH, p.F_THICKNESS, p.F_WIDTH, 
-            p.COIL_STARTTIME,p.COIL_ENDTIME ,p.T5_TEMPERATURE, p.COIL_STATUS, p.COIL_WORKPROCESS, p.COIL_NEXTPROCESS, p.USE_FORPROCESS,
-            p.COIL_CASTWEIGHT,p.COIL_ACTUALWEIGHT,p.COIL_COLDMILLWEIGHT, p.COIL_BATCHANNEALWEIGHT,COIL_PACKWEIGHT,ACTUAL_WIDTH, 
-            p.COIL_PRODUCEWEIGHT,p.COIL_SCRAPWEIGHT,p.COIL_ADJUSTWEIGHT, p.COIL_BALANCEWEIGHT, p.COIL_COMBINEWEIGHT,COIL_OPERATOR1,
-            p.COIL_REMARK, p.LINE_PROCESS,p.RECIPE_NO,p.RECIPE_ITEM ,P.COIL_REMARK,COIL_TOPWEIGHT,COIL_BOTTOMWEIGHT, 
+            p.COIL_NO, p.PRIMARY_SMELT, p.SECONDARY_SMELT, p.COUNTRY_MELT, p.COUNTRY_ORIGIN,
+            p.PRODUCT_REFERENCE, p.BATCH_NO, p.MATERIAL_IN, p.CSTMSPPL_ID, p.LOCATION_ID,
+            p.ALLOY, p.F_TEMPER, p.TEMPER, p.GRADE, p.SURFACE_GRADE, p.METALLURGICAL_GRADE, 
+            p.THICKNESS, p.WIDTH, p.F_THICKNESS, p.F_WIDTH, p.ACTUAL_WIDTH,
+            p.COIL_STARTTIME, p.COIL_ENDTIME, p.T5_TEMPERATURE, p.COIL_STATUS, 
+            p.COIL_WORKPROCESS, p.COIL_NEXTPROCESS, p.USE_FORPROCESS,
+            p.COIL_CASTWEIGHT, p.COIL_ACTUALWEIGHT, p.COIL_COLDMILLWEIGHT, p.COIL_BATCHANNEALWEIGHT,
+            p.COIL_PACKWEIGHT, p.COIL_PRODUCEWEIGHT, p.COIL_SCRAPWEIGHT, p.COIL_ADJUSTWEIGHT, 
+            p.COIL_BALANCEWEIGHT, p.COIL_COMBINEWEIGHT, p.COIL_TOPWEIGHT, p.COIL_BOTTOMWEIGHT,
+            p.COIL_OPERATOR1, p.COIL_REMARK, p.LINE_PROCESS, p.RSET_NO, p.RECIPE_NO, p.RECIPE_ITEM, 
             i.INSPECTION_DATE, i.MAL_CASTNO
             FROM COILPROD1 p
             LEFT JOIN COILINSP1 i ON p.COIL_NO = i.COIL_NO
@@ -106,170 +109,214 @@ $split_tree_list = array_filter($coil_tree_list, function($item) {
 <!doctype html>
 <html lang="en">
 <head>
-    <title>Meyer Aluminium Thailand Co.,LTD.</title>
+    <title>Meyer Aluminium Thailand Co.,LTD. - Coil Information</title>
     <?php include 'include/header.php';?>
-    
     <link href="assets-graph/styles.css" rel="stylesheet" />
 
     <style>
+        /* สไตล์หลักอ้างอิงจาก job_order_view_mats.php */
         body { 
             font-family: 'Segoe UI', 'Tahoma', 'Sarabun', sans-serif;
-            background-color: #f8fafc;
-            color: #334155;
+            background-color: #f1f5f9;
+            color: #1e293b;
             -webkit-font-smoothing: antialiased;
         }
-        .main-panel { background-color: #f8fafc !important; }
-        .main-panel .content { padding: 20px 20px !important; }
+        .main-panel { background-color: #f1f5f9 !important; }
+        .main-panel .content { padding: 14px 18px !important; }
 
-        /* Dashboard Card Container */
-        .dashboard-card {
+        /* Card Container สไตล์ Job Order View */
+        .group-card {
             background: #ffffff;
-            border-radius: 12px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.1);
-            padding: 24px;
-            margin-bottom: 24px;
-            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            padding: 14px 18px;
+            margin-bottom: 14px;
+            border: 1px solid #cbd5e1;
         }
-
-        /* Detail Group Header */
-        .card-title-g1 { 
-            color: #1e40af; 
-            border-bottom: 2px solid #bfdbfe; 
-            padding-bottom: 10px; 
-            font-weight: 700; 
-            font-size: 17px;
-            margin-top: 0;
-            margin-bottom: 20px; 
-        }
-
-        .card-title-g2 { 
-            color: #0369a1; 
-            border-bottom: 2px solid #bae6fd; 
-            padding-bottom: 10px; 
-            font-weight: 700; 
-            font-size: 17px;
-            margin-top: 0;
-            margin-bottom: 20px; 
-        }
-
-        .card-title-g3 { 
-            color: #047857; 
-            border-bottom: 2px solid #a7f3d0; 
-            padding-bottom: 10px; 
-            font-weight: 700; 
-            font-size: 17px;
-            margin-top: 0;
-            margin-bottom: 20px; 
-        }
-
-        .card-title-g4 { 
-            color: #b91c1c; 
-            border-bottom: 2px solid #fca5a5; 
-            padding-bottom: 10px; 
-            font-weight: 700; 
-            font-size: 17px;
-            margin-top: 0;
-            margin-bottom: 20px; 
-        }
-
-        /* Label and Value Typography */
-        .info-label { 
-            font-size: 12px; 
-            font-weight: 700; 
-            color: #64748b; 
-            text-transform: uppercase; 
-            letter-spacing: 0.5px;
-            margin-bottom: 4px; 
-        }
-        .info-value { 
-            font-size: 15px; 
-            font-weight: 600; 
-            color: #0f172a; 
-            margin-bottom: 18px; 
-            word-break: break-all; 
-            background-color: #f8fafc;
-            padding: 8px 12px;
-            border-radius: 6px;
-            border: 1px solid #f1f5f9;
-            min-height: 40px;
+        .group-card-header {
             display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1.5px solid #cbd5e1;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+        .group-card-title {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #1e293b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 0;
+        }
+
+        /* สีแยกตาม Group บนเส้นขอบหัวข้อ */
+        .header-g1 { border-bottom-color: #93c5fd; }
+        .header-g1 .group-card-title { color: #1d4ed8; }
+        
+        .header-g2 { border-bottom-color: #7dd3fc; }
+        .header-g2 .group-card-title { color: #0369a1; }
+        
+        .header-g3 { border-bottom-color: #6ee7b7; }
+        .header-g3 .group-card-title { color: #047857; }
+        
+        .header-g4 { border-bottom-color: #fca5a5; }
+        .header-g4 .group-card-title { color: #b91c1c; }
+
+        /* Badge สไตล์ Job Order View */
+        .f-view-box-accent {
+            background-color: #eff6ff;
+            border: 1px solid #93c5fd;
+            border-radius: 4px;
+            color: #1d4ed8;
+            font-weight: 800;
+            padding: 2px 10px;
+            font-size: 12px;
+            display: inline-flex;
             align-items: center;
         }
 
-        /* Modern Table Styles */
+        /* ปุ่ม Back สไตล์ Job Order View */
+        .btn-act-back {
+            background-color: #475569;
+            color: #fff;
+            font-weight: 600;
+            font-size: 12px;
+            height: 32px;
+            padding: 0 14px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.2s;
+        }
+        .btn-act-back:hover { background-color: #334155; color: #fff; }
+
+        /* ตารางจัดหมวดหมู่สำหรับ Group 1 (อ้างอิง cmp-table และ f-label สีน้ำเงิน) */
+        .sub-cat-title {
+            font-size: 11px;
+            font-weight: 800;
+            color: #1e293b;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin: 0 0 5px 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .spec-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 12px;
+            table-layout: fixed;
+        }
+        .spec-table th {
+            background-color: #f0f7ff;
+            color: #1d4ed8;
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 6px 8px;
+            border: 1px solid #cbd5e1;
+            text-transform: uppercase;
+            text-align: left;
+            width: 11%;
+        }
+        .spec-table td {
+            background-color: #ffffff;
+            color: #0f172a;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 8px;
+            border: 1px solid #cbd5e1;
+            width: 14%;
+            word-break: break-word;
+        }
+        .spec-table td.val-highlight {
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            font-weight: 800;
+        }
+        .spec-table td.val-num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+        .spec-table td.val-remark {
+            font-family: monospace;
+            font-weight: 600;
+            background-color: #f8fafc;
+            color: #334155;
+        }
+
+        /* ตารางข้อมูลรายการสำหรับ Group 2, 3, 4 */
         .table-responsive {
             border: none !important;
-            margin-top: 15px;
+            margin-top: 6px;
         }
         .custom-job-table {
-            border-collapse: separate;
-            border-spacing: 0;
+            border-collapse: collapse !important;
             width: 100% !important;
         }
         .custom-job-table thead th {
-            background-color: #f1f5f9;
-            color: #475569;
-            font-weight: 700;
-            text-transform: uppercase;
-            font-size: 13px;
-            letter-spacing: 0.5px;
-            padding: 12px 10px;
-            border-bottom: 2px solid #e2e8f0;
-            white-space: nowrap;
+            background-color: #f0f7ff !important;
+            color: #1d4ed8 !important;
+            font-weight: 700 !important;
+            text-transform: uppercase !important;
+            font-size: 11px !important;
+            letter-spacing: 0.4px !important;
+            padding: 7px 8px !important;
+            border: 1px solid #cbd5e1 !important;
+            white-space: nowrap !important;
         }
         .custom-job-table tbody td {
-            padding: 10px;
-            vertical-align: middle;
-            border-bottom: 1px solid #f1f5f9;
-            font-size: 14px;
-            line-height: 1.5;
-            color: #334155;
-            white-space: nowrap;
+            padding: 6px 8px !important;
+            vertical-align: middle !important;
+            border: 1px solid #cbd5e1 !important;
+            font-size: 12.5px !important;
+            font-weight: 600 !important;
+            color: #1e293b !important;
+            white-space: nowrap !important;
+        }
+        .custom-job-table tbody tr:hover {
+            background-color: #f8fafc !important;
         }
 
         .status-badge-ac {
             color: #059669;
             font-weight: 700;
             background-color: #ecfdf5;
-            padding: 4px 8px;
-            border-radius: 6px;
+            padding: 2px 8px;
+            border-radius: 4px;
             border: 1px solid #a7f3d0;
+            font-size: 11px;
             display: inline-block;
         }
-
         .status-badge-scrap {
             color: #dc2626;
             font-weight: 700;
             background-color: #fef2f2;
-            padding: 4px 8px;
-            border-radius: 6px;
+            padding: 2px 8px;
+            border-radius: 4px;
             border: 1px solid #fecaca;
+            font-size: 11px;
             display: inline-block;
         }
-
         .level-badge {
             background-color: #f1f5f9;
             color: #475569;
             font-weight: 700;
             padding: 2px 8px;
-            border-radius: 12px;
+            border-radius: 10px;
             border: 1px solid #cbd5e1;
-            font-size: 12px;
+            font-size: 11px;
         }
 
-        /* ปุ่ม Back */
-        .btn-back {
-            background-color: #64748b;
-            color: #ffffff;
-            font-weight: 700;
-            font-size: 16px;
-            padding: 10px 24px;
-            height: 44px;
-            border-radius: 8px;
-            border: none;
-            transition: all 0.2s;
+        @media (max-width: 991px) {
+            .spec-table { table-layout: auto; }
+            .spec-table th, .spec-table td { width: auto; }
         }
-        .btn-back:hover { background-color: #475569; color: #ffffff; }
     </style>
 
     <!-- Mermaid.js สำหรับวาด Genealogy Tree Chart -->
@@ -308,107 +355,202 @@ $split_tree_list = array_filter($coil_tree_list, function($item) {
                         <span class="icon-bar"></span>
                         <span class="icon-bar"></span>
                     </button>
-                    <a class="navbar-brand" style="font-weight:700; color:#1e293b; font-size: 20px;" href="history_coil_log_mats.php?func=<?php echo $folder_func ?>">Coil Information</a>
+                    <a class="navbar-brand" style="font-weight:700; color:#1e293b; font-size: 18px;" href="history_coil_log_mats.php?func=<?php echo $folder_func ?>">
+                        Coil Information & Traceability
+                    </a>
                 </div>
                 <?php include 'include/navbar.php';?>
             </div>
         </nav>
         
-        <div class="container-fluid" style="padding-top: 20px;">
+        <div class="container-fluid" style="padding-top: 15px;">
             
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                <h3 style="margin:0; font-weight:700; color:#1e293b; font-size: 24px;">
-                    📦 Coil Details: <span style="color:#2563eb;"><a href="history_coil_log_mats.php?func=<?php echo $folder_func ?>&search_no=<?php echo $coil_no?>"><?php echo htmlspecialchars($coil_no); ?></a></span>
-                </h3>
-                <div>
-                    <button type="button" class="btn btn-back" onclick="back_home_coil()">
-                       ⬅️ Back
-                    </button>
+            <!-- Top Action Bar สไตล์ job_order_view_mats -->
+            <div class="group-card" style="padding: 8px 14px; margin-bottom: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <button type="button" class="btn-act-back" onclick="back_home_coil()">
+                            ⬅️ BACK TO LIST
+                        </button>
+                        <span style="font-weight: 700; font-size: 15px; color: #1e293b;">
+                            COIL NO: 
+                            <a href="history_coil_log_mats.php?func=<?php echo $folder_func ?>&search_no=<?php echo $coil_no?>" class="f-view-box-accent" style="text-decoration:none; margin-left:4px;">
+                                <?php echo htmlspecialchars($coil_no); ?>
+                            </a>
+                        </span>
+                    </div>
+                    <?php if ($row_data): ?>
+                    <div>
+                        <span style="font-size: 11px; font-weight: 700; color: #64748b; margin-right: 4px;">STATUS:</span>
+                        <span class="status-badge-ac" style="font-size: 12px; padding: 3px 10px;">
+                            <?php echo htmlspecialchars($row_data['COIL_STATUS'] ?? '-'); ?>
+                        </span>
+                    </div>
+                    <?php endif; ?>
                 </div>
             </div>
 
             <?php if (!$row_data): ?>
-                <div class="dashboard-card">
+                <div class="group-card">
                     <div class="alert alert-warning" style="margin:0;">
                         No details were found for Coil Number: <strong><?php echo htmlspecialchars($coil_no); ?></strong>
                     </div>
                 </div>
             <?php else: ?>
 
-                <!-- GROUP 1: Product Information -->
-                <div class="dashboard-card">
-                    <h4 class="card-title-g1">📦 Group 1: Coil Product Details</h4>
-                    <div class="row">
-                        <div class="col-md-3 col-sm-6"><div class="info-label">PRODUCT NO.</div><div class="info-value" style="color:#2563eb; font-weight:700;"><?php echo htmlspecialchars($row_data['COIL_NO'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">PRODUCT REF</div><div class="info-value"><?php echo htmlspecialchars($row_data['PRODUCT_REFERENCE'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">MAL CAST NO</div><div class="info-value"><?php echo htmlspecialchars($row_data['MAL_CASTNO'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">FURNACE BATCH NO.</div><div class="info-value"><?php echo htmlspecialchars($row_data['BATCH_NO'] ?? '-'); ?></div></div>
-                        
-                        <div class="col-md-3 col-sm-6"><div class="info-label">MATERIAL IN - COIL FROM</div><div class="info-value"><?php echo htmlspecialchars(($row_data['MATERIAL_IN'] ?? '').' '.($row_data['CSTMSPPL_ID'] ? '('.$row_data['CSTMSPPL_ID'].')' : '')); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">INSPECTION DATE</div><div class="info-value"><?php echo htmlspecialchars($row_data['INSPECTION_DATE'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">Start Date</div><div class="info-value"><?php echo htmlspecialchars($row_data['COIL_STARTTIME'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">End Date</div><div class="info-value"><?php echo htmlspecialchars($row_data['COIL_ENDTIME'] ?? '-'); ?></div></div>
-                        
-                        <div class="col-md-3 col-sm-6"><div class="info-label">LINE PROCESS</div><div class="info-value"><?php echo htmlspecialchars($row_data['LINE_PROCESS'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">ALLOY</div><div class="info-value"><?php echo htmlspecialchars($row_data['ALLOY'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">TEMPER ORG</div><div class="info-value"><?php echo htmlspecialchars($row_data['F_TEMPER'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">TEMPER</div><div class="info-value"><?php echo htmlspecialchars($row_data['TEMPER'] ?? '-'); ?></div></div>
+                <!-- GROUP 1: Product Information (จัดหมวดหมู่ในรูปแบบตารางสไตล์ Job Order View) -->
+                <div class="group-card">
+                    <div class="group-card-header header-g1">
+                        <h4 class="group-card-title">📦 Group 1: Coil Product Details</h4>
+                        <span style="font-size: 11px; font-weight: 700; color: #64748b;">
+                            LINE PROCESS: <strong style="color:#0f172a;"><?php echo htmlspecialchars($row_data['LINE_PROCESS'] ?? '-'); ?></strong>
+                        </span>
+                    </div>
 
-                        <div class="col-md-3 col-sm-6"><div class="info-label">WEIGHT PER mm.</div><div class="info-value"><?php echo htmlspecialchars($row_data['TEMPER'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">GRADE</div><div class="info-value"><?php echo htmlspecialchars($row_data['GRADE'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">SURFACE GRADE (SG)</div><div class="info-value"><?php echo htmlspecialchars($row_data['SURFACE_GRADE'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">METALLURGICAL GRADE (MG)</div><div class="info-value"><?php echo htmlspecialchars($row_data['METALLURGICAL_GRADE'] ?? '-'); ?></div></div>
-                        
-                        <div class="col-md-3 col-sm-6"><div class="info-label">ORIGINAL WIDTH</div><div class="info-value"><?php echo function_exists('fmt3') ? fmt3($row_data['F_WIDTH']) : number_format((float)($row_data['F_WIDTH'] ?? 0), 3); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">WIDTH</div><div class="info-value"><?php echo function_exists('fmt3') ? fmt3($row_data['ACTUAL_WIDTH']) : number_format((float)($row_data['ACTUAL_WIDTH'] ?? 0), 3); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">THICKNESS</div><div class="info-value"><?php echo function_exists('fmt3') ? fmt3($row_data['THICKNESS']) : number_format((float)($row_data['THICKNESS'] ?? 0), 3); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">ORIGINAL THICKNESS</div><div class="info-value"><?php echo function_exists('fmt3') ? fmt3($row_data['F_THICKNESS']) : number_format((float)($row_data['F_THICKNESS'] ?? 0), 3); ?></div></div>
-                        
-                        <div class="col-md-3 col-sm-6"><div class="info-label">LOCATION</div><div class="info-value"><?php echo htmlspecialchars($row_data['LOCATION_ID'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">T5 TEMPERATURE</div><div class="info-value"><?php echo htmlspecialchars($row_data['T5_TEMPERATURE'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">WORK PROCESS</div><div class="info-value"><?php echo htmlspecialchars($row_data['COIL_WORKPROCESS'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">NEXT PROCESS</div><div class="info-value"><?php echo htmlspecialchars($row_data['COIL_NEXTPROCESS'] ?? '-'); ?></div></div>
+                    <!-- หมวดหมู่ 1.1: Identification & Origin -->
+                    <div class="sub-cat-title">1. Identification & Smelt Origin</div>
+                    <div class="table-responsive" style="margin-top:0;">
+                        <table class="spec-table">
+                            <tbody>
+                                <tr>
+                                    <th>Product No.</th>
+                                    <td class="val-highlight"><?php echo htmlspecialchars($row_data['COIL_NO'] ?? '-'); ?></td>
+                                    <th>Product Ref.</th>
+                                    <td><?php echo htmlspecialchars($row_data['PRODUCT_REFERENCE'] ?? '-'); ?></td>
+                                    <th>MAL Cast No.</th>
+                                    <td><?php echo htmlspecialchars($row_data['MAL_CASTNO'] ?? '-'); ?></td>
+                                    <th>Furnace Batch No.</th>
+                                    <td><?php echo htmlspecialchars($row_data['BATCH_NO'] ?? '-'); ?></td>
+                                </tr>
+                                <tr>
+                                    <th>Primary Smelt</th>
+                                    <td><?php echo htmlspecialchars($row_data['PRIMARY_SMELT'] ?? '-'); ?></td>
+                                    <th>Secondary Smelt</th>
+                                    <td><?php echo htmlspecialchars($row_data['SECONDARY_SMELT'] ?? '-'); ?></td>
+                                    <th>Country of Melt</th>
+                                    <td><?php echo htmlspecialchars($row_data['COUNTRY_MELT'] ?? '-'); ?></td>
+                                    <th>Country of Origin</th>
+                                    <td><?php echo htmlspecialchars($row_data['COUNTRY_ORIGIN'] ?? '-'); ?></td>
+                                </tr>
+                                <tr>
+                                    <th>Material In / From</th>
+                                    <td colspan="3"><?php echo htmlspecialchars(trim(($row_data['MATERIAL_IN'] ?? '').' '.(!empty($row_data['CSTMSPPL_ID']) ? '('.$row_data['CSTMSPPL_ID'].')' : '')) ?: '-'); ?></td>
+                                    <th>Inspection Date</th>
+                                    <td><?php echo htmlspecialchars($row_data['INSPECTION_DATE'] ?? '-'); ?></td>
+                                    <th>Location ID</th>
+                                    <td><?php echo htmlspecialchars($row_data['LOCATION_ID'] ?? '-'); ?></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
 
-                        <div class="col-md-3 col-sm-6"><div class="info-label">USE FOR PROCESS</div><div class="info-value"><?php echo htmlspecialchars($row_data['USE_FORPROCESS'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">ROLL SET NO</div><div class="info-value"><?php echo htmlspecialchars($row_data['RSET_NO'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">RECIPE_NO</div><div class="info-value"><?php echo htmlspecialchars($row_data['RECIPE_NO'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">RECIPE_ITEM</div><div class="info-value"><?php echo htmlspecialchars($row_data['RECIPE_ITEM'] ?? '-'); ?></div></div>
+                    <!-- หมวดหมู่ 1.2: Metallurgical & Dimensions -->
+                    <div class="sub-cat-title">2. Specification & Dimensions</div>
+                    <div class="table-responsive" style="margin-top:0;">
+                        <table class="spec-table">
+                            <tbody>
+                                <tr>
+                                    <th>Alloy</th>
+                                    <td class="val-highlight"><?php echo htmlspecialchars($row_data['ALLOY'] ?? '-'); ?></td>
+                                    <th>Temper (Org / Cur)</th>
+                                    <td><?php echo htmlspecialchars(($row_data['F_TEMPER'] ?? '-').' / '.($row_data['TEMPER'] ?? '-')); ?></td>
+                                    <th>Grade</th>
+                                    <td><?php echo htmlspecialchars($row_data['GRADE'] ?? '-'); ?></td>
+                                    <th>SG / MG</th>
+                                    <td><?php echo htmlspecialchars(($row_data['SURFACE_GRADE'] ?? '-').' / '.($row_data['METALLURGICAL_GRADE'] ?? '-')); ?></td>
+                                </tr>
+                                <tr>
+                                    <th>Original Thickness</th>
+                                    <td class="val-num"><?php echo function_exists('fmt3') ? fmt3($row_data['F_THICKNESS']) : number_format((float)($row_data['F_THICKNESS'] ?? 0), 3); ?></td>
+                                    <th>Thickness (mm)</th>
+                                    <td class="val-num val-highlight"><?php echo function_exists('fmt3') ? fmt3($row_data['THICKNESS']) : number_format((float)($row_data['THICKNESS'] ?? 0), 3); ?></td>
+                                    <th>Original Width</th>
+                                    <td class="val-num"><?php echo function_exists('fmt3') ? fmt3($row_data['F_WIDTH']) : number_format((float)($row_data['F_WIDTH'] ?? 0), 3); ?></td>
+                                    <th>Actual Width (mm)</th>
+                                    <td class="val-num val-highlight"><?php echo function_exists('fmt3') ? fmt3($row_data['ACTUAL_WIDTH']) : number_format((float)($row_data['ACTUAL_WIDTH'] ?? 0), 3); ?></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
 
-                        <div class="col-md-3 col-sm-6"><div class="info-label">USE FOR PROCESS</div><div class="info-value"><?php echo htmlspecialchars($row_data['USE_FORPROCESS'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">ROLL SET NO</div><div class="info-value"><?php echo htmlspecialchars($row_data['RSET_NO'] ?? '-'); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">TOP WEIGHT (KG)</div><div class="info-value"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_TOPWEIGHT']) : number_format((float)($row_data['COIL_TOPWEIGHT'] ?? 0), 2); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">BOTTOM WEIGHT (KG)</div><div class="info-value"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_BOTTOMWEIGHT']) : number_format((float)($row_data['COIL_BOTTOMWEIGHT'] ?? 0), 2); ?></div></div>
+                    <!-- หมวดหมู่ 1.3: Process & Schedule -->
+                    <div class="sub-cat-title">3. Process Routing & Schedule</div>
+                    <div class="table-responsive" style="margin-top:0;">
+                        <table class="spec-table">
+                            <tbody>
+                                <tr>
+                                    <th>Work Process</th>
+                                    <td><?php echo htmlspecialchars($row_data['COIL_WORKPROCESS'] ?? '-'); ?></td>
+                                    <th>Next Process</th>
+                                    <td><?php echo htmlspecialchars($row_data['COIL_NEXTPROCESS'] ?? '-'); ?></td>
+                                    <th>Use For Process</th>
+                                    <td><?php echo htmlspecialchars($row_data['USE_FORPROCESS'] ?? '-'); ?></td>
+                                    <th>T5 Temperature</th>
+                                    <td><?php echo htmlspecialchars($row_data['T5_TEMPERATURE'] ?? '-'); ?></td>
+                                </tr>
+                                <tr>
+                                    <th>Start Date / Time</th>
+                                    <td><?php echo htmlspecialchars($row_data['COIL_STARTTIME'] ?? '-'); ?></td>
+                                    <th>End Date / Time</th>
+                                    <td><?php echo htmlspecialchars($row_data['COIL_ENDTIME'] ?? '-'); ?></td>
+                                    <th>Roll Set No.</th>
+                                    <td><?php echo htmlspecialchars($row_data['RSET_NO'] ?? '-'); ?></td>
+                                    <th>Recipe (No / Item)</th>
+                                    <td><?php echo htmlspecialchars(($row_data['RECIPE_NO'] ?? '-').' / '.($row_data['RECIPE_ITEM'] ?? '-')); ?></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
 
-                        <div class="col-md-3 col-sm-6"><div class="info-label">COIL CAST WEIGHT (KG)</div><div class="info-value"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_CASTWEIGHT']) : number_format((float)($row_data['COIL_CASTWEIGHT'] ?? 0), 2); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">COIL ACTUAL WEIGHT (KG)</div><div class="info-value"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_ACTUALWEIGHT']) : number_format((float)($row_data['COIL_ACTUALWEIGHT'] ?? 0), 2); ?></div></div>
-
-                        <div class="col-md-3 col-sm-6"><div class="info-label">COLD MILL WEIGHT (KG)</div><div class="info-value"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_COLDMILLWEIGHT']) : number_format((float)($row_data['COIL_COLDMILLWEIGHT'] ?? 0), 2); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">BATCH ANNEALING WEIGHT (KG)</div><div class="info-value"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_BATCHANNEALWEIGHT']) : number_format((float)($row_data['COIL_BATCHANNEALWEIGHT'] ?? 0), 2); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">PACKING WEIGHT (KG)</div><div class="info-value"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_PACKWEIGHT']) : number_format((float)($row_data['COIL_PACKWEIGHT'] ?? 0), 2); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">PRODUCT WEIGHT (KG)</div><div class="info-value"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_PRODUCEWEIGHT']) : number_format((float)($row_data['COIL_PRODUCEWEIGHT'] ?? 0), 2); ?></div></div>
-
-                        <div class="col-md-3 col-sm-6"><div class="info-label">SCRAP WEIGHT (KG)</div><div class="info-value"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_SCRAPWEIGHT']) : number_format((float)($row_data['COIL_SCRAPWEIGHT'] ?? 0), 2); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">ADJUST WEIGHT (KG)</div><div class="info-value"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_ADJUSTWEIGHT']) : number_format((float)($row_data['COIL_ADJUSTWEIGHT'] ?? 0), 2); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">BALANCE WEIGHT (KG)</div><div class="info-value"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_BALANCEWEIGHT']) : number_format((float)($row_data['COIL_BALANCEWEIGHT'] ?? 0), 2); ?></div></div>
-                        <div class="col-md-3 col-sm-6"><div class="info-label">USER OPERATOR</div><div class="info-value"><?php echo htmlspecialchars($row_data['COIL_OPERATOR1'] ?? '-'); ?></div></div>
-
-                        <div class="col-md-12 col-sm-12">
-                            <div class="info-label">PRODUCT STATUS</div>
-                            <div class="info-value" style="color:#059669; font-weight:700;"><?php echo htmlspecialchars($row_data['COIL_STATUS'] ?? '-'); ?></div>
-                        </div>
-
-                        <div class="col-md-12 col-sm-12">
-                            <div class="info-label">COIL REMARK</div>
-                            <div class="info-value" style="min-height: 48px; font-weight: 500; color: #334155;">
-                                <?php echo htmlspecialchars($row_data['COIL_REMARK'] ?? '-'); ?>
-                            </div>
-                        </div>
+                    <!-- หมวดหมู่ 1.4: Weight Summary & Remarks -->
+                    <div class="sub-cat-title">4. Weight Summary (KG) & Operator Details</div>
+                    <div class="table-responsive" style="margin-top:0;">
+                        <table class="spec-table" style="margin-bottom: 0;">
+                            <tbody>
+                                <tr>
+                                    <th>Cast Weight</th>
+                                    <td class="val-num"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_CASTWEIGHT']) : number_format((float)($row_data['COIL_CASTWEIGHT'] ?? 0), 2); ?></td>
+                                    <th>Actual Weight</th>
+                                    <td class="val-num val-highlight"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_ACTUALWEIGHT']) : number_format((float)($row_data['COIL_ACTUALWEIGHT'] ?? 0), 2); ?></td>
+                                    <th>Cold Mill Weight</th>
+                                    <td class="val-num"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_COLDMILLWEIGHT']) : number_format((float)($row_data['COIL_COLDMILLWEIGHT'] ?? 0), 2); ?></td>
+                                    <th>Batch Anneal Wt.</th>
+                                    <td class="val-num"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_BATCHANNEALWEIGHT']) : number_format((float)($row_data['COIL_BATCHANNEALWEIGHT'] ?? 0), 2); ?></td>
+                                </tr>
+                                <tr>
+                                    <th>Packing Weight</th>
+                                    <td class="val-num"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_PACKWEIGHT']) : number_format((float)($row_data['COIL_PACKWEIGHT'] ?? 0), 2); ?></td>
+                                    <th>Product Weight</th>
+                                    <td class="val-num"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_PRODUCEWEIGHT']) : number_format((float)($row_data['COIL_PRODUCEWEIGHT'] ?? 0), 2); ?></td>
+                                    <th>Scrap Weight</th>
+                                    <td class="val-num" style="color:#b91c1c;"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_SCRAPWEIGHT']) : number_format((float)($row_data['COIL_SCRAPWEIGHT'] ?? 0), 2); ?></td>
+                                    <th>Adjust Weight</th>
+                                    <td class="val-num"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_ADJUSTWEIGHT']) : number_format((float)($row_data['COIL_ADJUSTWEIGHT'] ?? 0), 2); ?></td>
+                                </tr>
+                                <tr>
+                                    <th>Balance Weight</th>
+                                    <td class="val-num" style="color:#047857;"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_BALANCEWEIGHT']) : number_format((float)($row_data['COIL_BALANCEWEIGHT'] ?? 0), 2); ?></td>
+                                    <th>Top Weight</th>
+                                    <td class="val-num"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_TOPWEIGHT']) : number_format((float)($row_data['COIL_TOPWEIGHT'] ?? 0), 2); ?></td>
+                                    <th>Bottom Weight</th>
+                                    <td class="val-num"><?php echo function_exists('fmt2') ? fmt2($row_data['COIL_BOTTOMWEIGHT']) : number_format((float)($row_data['COIL_BOTTOMWEIGHT'] ?? 0), 2); ?></td>
+                                    <th>User Operator</th>
+                                    <td><?php echo htmlspecialchars($row_data['COIL_OPERATOR1'] ?? '-'); ?></td>
+                                </tr>
+                                <tr>
+                                    <th>Coil Remark</th>
+                                    <td colspan="7" class="val-remark"><?php echo htmlspecialchars($row_data['COIL_REMARK'] ?? '-'); ?></td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
 
                 <!-- GROUP 2: Combine Production Records (CMBNPROD2) -->
-                <div class="dashboard-card">
-                    <h4 class="card-title-g2">🔗 Group 2: Combine Production Records</h4>
+                <div class="group-card">
+                    <div class="group-card-header header-g2">
+                        <h4 class="group-card-title">🔗 Group 2: Combine Production Records</h4>
+                    </div>
                     <div class="table-responsive">
                         <table class="table custom-job-table">
                             <thead>
@@ -425,7 +567,7 @@ $split_tree_list = array_filter($coil_tree_list, function($item) {
                             <tbody>
                                 <?php if (empty($cmbn_list)): ?>
                                     <tr>
-                                        <td colspan="7" align="center" style="color: #64748b; padding: 20px;">
+                                        <td colspan="7" align="center" style="color: #64748b; padding: 16px;">
                                             No combine production records found.
                                         </td>
                                     </tr>
@@ -448,8 +590,10 @@ $split_tree_list = array_filter($coil_tree_list, function($item) {
                 </div>
 
                 <!-- GROUP 3: Product Information (Coil Split Tree Details - Level > 0 Only) -->
-                <div class="dashboard-card">
-                    <h4 class="card-title-g3">📦 Group 3: Coil Split Product Details</h4>
+                <div class="group-card">
+                    <div class="group-card-header header-g3">
+                        <h4 class="group-card-title">📦 Group 3: Coil Split Product Details</h4>
+                    </div>
                     <div class="table-responsive">
                         <table class="table custom-job-table">
                             <thead>
@@ -473,7 +617,7 @@ $split_tree_list = array_filter($coil_tree_list, function($item) {
                             <tbody>
                                 <?php if (empty($split_tree_list)): ?>
                                     <tr>
-                                        <td colspan="14" align="center" style="color: #64748b; padding: 20px;">
+                                        <td colspan="14" align="center" style="color: #64748b; padding: 16px;">
                                             No Split product tree records found.
                                         </td>
                                     </tr>
@@ -510,8 +654,10 @@ $split_tree_list = array_filter($coil_tree_list, function($item) {
                 </div>
 
                 <!-- GROUP 4: Scrap for Coil Split Product Details (SCRPPROD1) -->
-                <div class="dashboard-card">
-                    <h4 class="card-title-g4">♻️ Group 4: Scrap for Coil Product Details</h4>
+                <div class="group-card">
+                    <div class="group-card-header header-g4">
+                        <h4 class="group-card-title">♻️ Group 4: Scrap for Coil Product Details</h4>
+                    </div>
                     <div class="table-responsive">
                         <table class="table custom-job-table">
                             <thead>
@@ -529,7 +675,7 @@ $split_tree_list = array_filter($coil_tree_list, function($item) {
                             <tbody>
                                 <?php if (empty($scrap_list)): ?>
                                     <tr>
-                                        <td colspan="8" align="center" style="color: #64748b; padding: 20px;">
+                                        <td colspan="8" align="center" style="color: #64748b; padding: 16px;">
                                             No scrap records found for this coil.
                                         </td>
                                     </tr>
@@ -557,10 +703,12 @@ $split_tree_list = array_filter($coil_tree_list, function($item) {
                 </div>
 
                 <!-- GROUP 5: Graph Coil Traceability Genealogy Tree -->
-                <div class="dashboard-card">
-                    <h4 class="card-title-g1" style="color: #475569; border-bottom-color: #cbd5e1;">
-                        📋 Graph Coil Traceability Genealogy Tree
-                    </h4>
+                <div class="group-card">
+                    <div class="group-card-header">
+                        <h4 class="group-card-title" style="color: #475569;">
+                            📋 Graph Coil Traceability Genealogy Tree
+                        </h4>
+                    </div>
                     
                     <div style="width: 100%; overflow-x: auto; padding: 20px 0; text-align: center;">
                         <?php if (empty($coil_tree_list)): ?>

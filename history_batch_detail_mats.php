@@ -7,7 +7,6 @@ if (!isset($_SESSION['ID'])) {
     exit();
 }
 
-
 // ดึงค่า BATCH_NO จาก URL (ใช้พารามิเตอร์ search_no)
 $batch_no = isset($_GET['search_no']) ? htmlspecialchars(trim($_GET['search_no']), ENT_QUOTES, 'UTF-8') : '';
 
@@ -24,9 +23,9 @@ $batch_data = null;
 
 if (!empty($batch_no)) {
     // Query ดึงข้อมูลจากตาราง FRNCPRCS1 ตาม BATCH_NO
-    $sql_batch = "SELECT BATCH_NO, BATCH_DATE, LINE_PROCESS, PRIMARY_SMELT, SECONDARY_SMELT, MATERIAL_IN, ALLOY, AL_INGOT,
-                         COIL_REMELT, CAST_SCRAP, OTHER_SCRAP, SCRAP_WIRE, RECYCLE_SCRAP, MASTER_ALLOY, TOTAL_CHARGE, TOTAL_DROSS,
-                         BALANCE_BATCH
+    $sql_batch = "SELECT BATCH_NO, BATCH_REFERENCE, BATCH_DATE, LINE_PROCESS, PRIMARY_SMELT, SECONDARY_SMELT,
+                         MATERIAL_IN, ALLOY, AL_REMAIN, AL_INGOT, COIL_REMELT, CAST_SCRAP, OTHER_SCRAP,
+                         SCRAP_WIRE, RECYCLE_SCRAP, MASTER_ALLOY, TOTAL_CHARGE, TOTAL_DROSS, BALANCE_BATCH
                   FROM FRNCPRCS1
                   WHERE BATCH_NO = :batch_no";
             
@@ -39,82 +38,150 @@ if (!empty($batch_no)) {
 <!doctype html>
 <html lang="en">
 <head>
-    <title>Meyer Aluminium Thailand Co.,LTD.</title>
+    <title>Meyer Aluminium Thailand Co.,LTD. - Batch Information</title>
     <?php include 'include/header.php';?>
     <link href="assets-graph/styles.css" rel="stylesheet" />
 
     <style>
+        /* สไตล์หลักอ้างอิงจาก job_order_view_mats.php และ history_coil_detail_mats.php */
         body { 
             font-family: 'Segoe UI', 'Tahoma', 'Sarabun', sans-serif;
-            background-color: #f8fafc;
-            color: #334155;
+            background-color: #f1f5f9;
+            color: #1e293b;
             -webkit-font-smoothing: antialiased;
         }
-        .main-panel { background-color: #f8fafc !important; }
-        .main-panel .content { padding: 20px 20px !important; }
+        .main-panel { background-color: #f1f5f9 !important; }
+        .main-panel .content { padding: 14px 18px !important; }
 
-        .dashboard-card {
+        .group-card {
             background: #ffffff;
-            border-radius: 12px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.1);
-            padding: 24px;
-            margin-bottom: 24px;
-            border: 1px solid #e2e8f0;
-        }
-
-        .card-title-g1 { 
-            color: #1e40af; 
-            border-bottom: 2px solid #bfdbfe; 
-            padding-bottom: 10px; 
-            font-weight: 700; 
-            font-size: 18px;
-            margin-top: 0;
-            margin-bottom: 20px; 
-        }
-
-        .info-label { 
-            font-size: 11px; 
-            font-weight: 700; 
-            color: #64748b; 
-            text-transform: uppercase; 
-            letter-spacing: 0.5px;
-            margin-bottom: 4px; 
-        }
-        .info-value-box { 
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background-color: #f8fafc;
-            padding: 8px 12px;
-            border-radius: 6px;
-            border: 1px solid #e2e8f0;
-            min-height: 38px;
-            margin-bottom: 16px; 
-        }
-        .info-value-text {
-            font-size: 14px; 
-            font-weight: 600; 
-            color: #0f172a; 
-            word-break: break-all;
-        }
-        .info-unit {
-            font-size: 12px;
-            font-weight: 600;
-            color: #64748b;
-            margin-left: 6px;
-        }
-
-        .btn-back {
-            background-color: #64748b;
-            color: #ffffff;
-            font-weight: 700;
-            font-size: 16px;
-            padding: 10px 24px;
             border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            padding: 14px 18px;
+            margin-bottom: 14px;
+            border: 1px solid #cbd5e1;
+        }
+        .group-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1.5px solid #93c5fd;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+        .group-card-title {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #1d4ed8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 0;
+        }
+
+        .f-view-box-accent {
+            background-color: #eff6ff;
+            border: 1px solid #93c5fd;
+            border-radius: 4px;
+            color: #1d4ed8;
+            font-weight: 800;
+            padding: 2px 10px;
+            font-size: 12px;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn-act-back {
+            background-color: #475569;
+            color: #fff;
+            font-weight: 600;
+            font-size: 12px;
+            height: 32px;
+            padding: 0 14px;
+            border-radius: 6px;
             border: none;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
             transition: all 0.2s;
         }
-        .btn-back:hover { background-color: #475569; color: #ffffff; }
+        .btn-act-back:hover { background-color: #334155; color: #fff; }
+
+        /* ตารางจัดหมวดหมู่ Label สีน้ำเงิน */
+        .sub-cat-title {
+            font-size: 11px;
+            font-weight: 800;
+            color: #1e293b;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin: 0 0 5px 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .spec-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 12px;
+            table-layout: fixed;
+        }
+        .spec-table th {
+            background-color: #f0f7ff;
+            color: #1d4ed8;
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 6px 8px;
+            border: 1px solid #cbd5e1;
+            text-transform: uppercase;
+            text-align: left;
+            width: 12%;
+        }
+        .spec-table td {
+            background-color: #ffffff;
+            color: #0f172a;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 8px;
+            border: 1px solid #cbd5e1;
+            width: 13%;
+            word-break: break-word;
+        }
+        .spec-table td.val-highlight {
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            font-weight: 800;
+        }
+        .spec-table td.val-num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+        .spec-table td.val-dross {
+            background-color: #fef2f2;
+            color: #dc2626;
+            font-weight: 800;
+        }
+        .spec-table td.val-balance {
+            background-color: #ecfdf5;
+            color: #059669;
+            font-weight: 800;
+        }
+        .unit-tag {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: #64748b;
+            margin-left: 3px;
+        }
+
+        .table-responsive {
+            border: none !important;
+            margin-top: 0;
+        }
+
+        @media (max-width: 991px) {
+            .spec-table { table-layout: auto; }
+            .spec-table th, .spec-table td { width: auto; }
+        }
     </style>
 </head>
 <body>
@@ -139,27 +206,40 @@ if (!empty($batch_no)) {
                         <span class="icon-bar"></span>
                         <span class="icon-bar"></span>
                     </button>
-                    <a class="navbar-brand" style="font-weight:700; color:#1e293b; font-size: 20px;" href="history_coil_log_mats.php?func=<?php echo $folder_func ?>">Coil Information</a>
+                    <a class="navbar-brand" style="font-weight:700; color:#1e293b; font-size: 18px;" href="history_coil_log_mats.php?func=<?php echo $folder_func ?>">
+                        Coil Information & Traceability
+                    </a>
                 </div>
                 <?php include 'include/navbar.php';?>
             </div>
         </nav>
         
-        <div class="container-fluid" style="padding-top: 20px;">
+        <div class="container-fluid" style="padding-top: 15px;">
             
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                <h3 style="margin:0; font-weight:700; color:#1e293b; font-size: 24px;">
-                    📋 Batch Details: <span style="color:#2563eb;"><a href="history_coil_log_mats.php?func=<?php echo $folder_func ?>&search_no=<?php echo htmlspecialchars($batch_no); ?>"><?php echo htmlspecialchars($batch_no); ?></a></span>
-                </h3>
-                <div>
-                    <button type="button" class="btn btn-back" onclick="back_home()">
-                       ⬅️ Back
-                    </button>
+            <!-- Top Action Bar -->
+            <div class="group-card" style="padding: 8px 14px; margin-bottom: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <button type="button" class="btn-act-back" onclick="back_home()">
+                            ⬅️ BACK TO LIST
+                        </button>
+                        <span style="font-weight: 700; font-size: 15px; color: #1e293b;">
+                            BATCH NO: 
+                            <a href="history_coil_log_mats.php?func=<?php echo $folder_func ?>&search_no=<?php echo htmlspecialchars($batch_no); ?>" class="f-view-box-accent" style="text-decoration:none; margin-left:4px;">
+                                <?php echo htmlspecialchars($batch_no); ?>
+                            </a>
+                        </span>
+                    </div>
+                    <?php if ($batch_data): ?>
+                    <div style="font-size: 11px; font-weight: 700; color: #64748b;">
+                        LINE PROCESS: <strong style="color:#0f172a;"><?php echo htmlspecialchars($batch_data['LINE_PROCESS'] ?? '-'); ?></strong>
+                    </div>
+                    <?php endif; ?>
                 </div>
             </div>
 
             <?php if (!$batch_data): ?>
-                <div class="dashboard-card">
+                <div class="group-card">
                     <div class="alert alert-warning" style="margin:0;">
                         No details were found for Batch No: <strong><?php echo htmlspecialchars($batch_no); ?></strong>
                     </div>
@@ -167,108 +247,95 @@ if (!empty($batch_no)) {
             <?php else: ?>
 
                 <!-- Furnace Melting Batch Information -->
-                <div class="dashboard-card">
-                    <h4 class="card-title-g1">🔥 Furnace Melting Batch Information</h4>
-
-                    <!-- 1. Batch No. -->
-                    <div class="row">
-                        <div class="col-md-4 col-sm-6">
-                            <div class="info-label">BATCH NO.</div>
-                            <div class="info-value-box" style="background-color:#eff6ff; border-color:#bfdbfe;">
-                                <span class="info-value-text" style="color:#2563eb; font-weight:700;"><?php echo htmlspecialchars($batch_data['BATCH_NO'] ?? '-'); ?></span>
-                            </div>
-                        </div>
+                <div class="group-card">
+                    <div class="group-card-header">
+                        <h4 class="group-card-title">🔥 Furnace Melting Batch Information</h4>
+                        <span style="font-size: 11px; font-weight: 700; color: #64748b;">
+                            ALLOY: <strong style="color:#1d4ed8;"><?php echo htmlspecialchars($batch_data['ALLOY'] ?? '-'); ?></strong>
+                        </span>
                     </div>
 
-                    <hr style="border-top: 1px dashed #e2e8f0; margin: 5px 0 20px 0;">
-
-                    <!-- 2. Materials & Charge Quantities -->
-                    <div class="row">
-                        <div class="col-md-3 col-sm-6">
-                            <div class="info-label">AL REMAIN BATCH</div>
-                            <div class="info-value-box">
-                                <span class="info-value-text"><?php echo fmt2($batch_data['MATERIAL_IN'] ?? 0); ?></span>
-                                <span class="info-unit">Kg.</span>
-                            </div>
-                        </div>
-                        <div class="col-md-3 col-sm-6">
-                            <div class="info-label">AL INGOT QTY.</div>
-                            <div class="info-value-box">
-                                <span class="info-value-text"><?php echo fmt2($batch_data['AL_INGOT'] ?? 0); ?></span>
-                                <span class="info-unit">Kg.</span>
-                            </div>
-                        </div>
-                        <div class="col-md-3 col-sm-6">
-                            <div class="info-label">COIL REMELT QTY.</div>
-                            <div class="info-value-box">
-                                <span class="info-value-text"><?php echo fmt2($batch_data['COIL_REMELT'] ?? 0); ?></span>
-                                <span class="info-unit">Kg.</span>
-                            </div>
-                        </div>
-                        <div class="col-md-3 col-sm-6">
-                            <div class="info-label">CASTING SCRAP QTY.</div>
-                            <div class="info-value-box">
-                                <span class="info-value-text"><?php echo fmt2($batch_data['CAST_SCRAP'] ?? 0); ?></span>
-                                <span class="info-unit">Kg.</span>
-                            </div>
-                        </div>
-
-                        <div class="col-md-3 col-sm-6">
-                            <div class="info-label">OTHER SCRAP QTY.</div>
-                            <div class="info-value-box">
-                                <span class="info-value-text"><?php echo fmt2($batch_data['OTHER_SCRAP'] ?? 0); ?></span>
-                                <span class="info-unit">Kg.</span>
-                            </div>
-                        </div>
-                        <div class="col-md-3 col-sm-6">
-                            <div class="info-label">SCRAP WIRE QTY. (TALON)</div>
-                            <div class="info-value-box">
-                                <span class="info-value-text"><?php echo fmt2($batch_data['SCRAP_WIRE'] ?? 0); ?></span>
-                                <span class="info-unit">Kg.</span>
-                            </div>
-                        </div>
-                        <div class="col-md-3 col-sm-6">
-                            <div class="info-label">RECYCLE SCRAP QTY. (TALON)</div>
-                            <div class="info-value-box">
-                                <span class="info-value-text"><?php echo fmt2($batch_data['RECYCLE_SCRAP'] ?? 0); ?></span>
-                                <span class="info-unit">Kg.</span>
-                            </div>
-                        </div>
-                        <div class="col-md-3 col-sm-6">
-                            <div class="info-label">MASTER ALLOY</div>
-                            <div class="info-value-box">
-                                <span class="info-value-text"><?php echo fmt2($batch_data['MASTER_ALLOY'] ?? 0); ?></span>
-                                <span class="info-unit">Kg.</span>
-                            </div>
-                        </div>
-
-                        <div class="col-md-3 col-sm-6">
-                            <div class="info-label">TOTAL CHARGE QTY.</div>
-                            <div class="info-value-box" style="background-color:#f1f5f9; border-color:#cbd5e1;">
-                                <span class="info-value-text" style="font-weight:700; color:#1e293b;"><?php echo fmt2($batch_data['TOTAL_CHARGE'] ?? 0); ?></span>
-                                <span class="info-unit" style="font-weight:700;">Kg.</span>
-                            </div>
-                        </div>
+                    <!-- หมวดหมู่ 1: Batch Identification & Smelt Origin -->
+                    <div class="sub-cat-title">1. Batch Identification & Smelt Origin</div>
+                    <div class="table-responsive">
+                        <table class="spec-table">
+                            <tbody>
+                                <tr>
+                                    <th>Batch No.</th>
+                                    <td class="val-highlight"><?php echo htmlspecialchars($batch_data['BATCH_NO'] ?? '-'); ?></td>
+                                    <th>Batch Reference</th>
+                                    <td><?php echo htmlspecialchars($batch_data['BATCH_REFERENCE'] ?? '-'); ?></td>
+                                    <th>Batch Date</th>
+                                    <td><?php echo htmlspecialchars($batch_data['BATCH_DATE'] ?? '-'); ?></td>
+                                    <th>Line Process</th>
+                                    <td><?php echo htmlspecialchars($batch_data['LINE_PROCESS'] ?? '-'); ?></td>
+                                </tr>
+                                <tr>
+                                    <th>Primary Smelt</th>
+                                    <td><?php echo htmlspecialchars($batch_data['PRIMARY_SMELT'] ?? '-'); ?></td>
+                                    <th>Secondary Smelt</th>
+                                    <td><?php echo htmlspecialchars($batch_data['SECONDARY_SMELT'] ?? '-'); ?></td>
+                                    <th>Material In</th>
+                                    <td><?php echo htmlspecialchars($batch_data['MATERIAL_IN'] ?? '-'); ?></td>
+                                    <th>Alloy</th>
+                                    <td class="val-highlight"><?php echo htmlspecialchars($batch_data['ALLOY'] ?? '-'); ?></td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
 
-                    <hr style="border-top: 1px dashed #e2e8f0; margin: 5px 0 20px 0;">
+                    <!-- หมวดหมู่ 2: Materials & Charge Quantities -->
+                    <div class="sub-cat-title">2. Materials & Charge Quantities (KG)</div>
+                    <div class="table-responsive">
+                        <table class="spec-table">
+                            <tbody>
+                                <tr>
+                                    <th>AL Remain Batch</th>
+                                    <td class="val-num"><?php echo fmt2($batch_data['AL_REMAIN'] ?? 0); ?><span class="unit-tag">Kg.</span></td>
+                                    <th>AL Ingot Qty.</th>
+                                    <td class="val-num"><?php echo fmt2($batch_data['AL_INGOT'] ?? 0); ?><span class="unit-tag">Kg.</span></td>
+                                    <th>Coil Remelt Qty.</th>
+                                    <td class="val-num"><?php echo fmt2($batch_data['COIL_REMELT'] ?? 0); ?><span class="unit-tag">Kg.</span></td>
+                                    <th>Casting Scrap Qty.</th>
+                                    <td class="val-num"><?php echo fmt2($batch_data['CAST_SCRAP'] ?? 0); ?><span class="unit-tag">Kg.</span></td>
+                                </tr>
+                                <tr>
+                                    <th>Other Scrap Qty.</th>
+                                    <td class="val-num"><?php echo fmt2($batch_data['OTHER_SCRAP'] ?? 0); ?><span class="unit-tag">Kg.</span></td>
+                                    <th>Scrap Wire (Talon)</th>
+                                    <td class="val-num"><?php echo fmt2($batch_data['SCRAP_WIRE'] ?? 0); ?><span class="unit-tag">Kg.</span></td>
+                                    <th>Recycle Scrap (Talon)</th>
+                                    <td class="val-num"><?php echo fmt2($batch_data['RECYCLE_SCRAP'] ?? 0); ?><span class="unit-tag">Kg.</span></td>
+                                    <th>Master Alloy</th>
+                                    <td class="val-num"><?php echo fmt2($batch_data['MASTER_ALLOY'] ?? 0); ?><span class="unit-tag">Kg.</span></td>
+                                </tr>
+                                <tr>
+                                    <th>Total Charge Qty.</th>
+                                    <td colspan="7" class="val-num val-highlight" style="text-align:left;">
+                                        <?php echo fmt2($batch_data['TOTAL_CHARGE'] ?? 0); ?><span class="unit-tag">Kg.</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
 
-                    <!-- 3. Total Dross & Balance Qty. -->
-                    <div class="row">
-                        <div class="col-md-3 col-sm-6">
-                            <div class="info-label">TOTAL DROSS QTY.</div>
-                            <div class="info-value-box" style="background-color:#fef2f2; border-color:#fecaca;">
-                                <span class="info-value-text" style="font-weight:700; color:#dc2626;"><?php echo fmt2($batch_data['TOTAL_DROSS'] ?? 0); ?></span>
-                                <span class="info-unit" style="color:#dc2626;">Kg.</span>
-                            </div>
-                        </div>
-                        <div class="col-md-3 col-sm-6">
-                            <div class="info-label">BALANCE QTY.</div>
-                            <div class="info-value-box" style="background-color:#ecfdf5; border-color:#a7f3d0;">
-                                <span class="info-value-text" style="font-weight:700; color:#059669;"><?php echo fmt2($batch_data['BALANCE_BATCH'] ?? 0); ?></span>
-                                <span class="info-unit" style="color:#059669;">Kg.</span>
-                            </div>
-                        </div>
+                    <!-- หมวดหมู่ 3: Total Dross & Balance Qty. -->
+                    <div class="sub-cat-title">3. Dross & Balance Summary (KG)</div>
+                    <div class="table-responsive">
+                        <table class="spec-table" style="margin-bottom: 0;">
+                            <tbody>
+                                <tr>
+                                    <th>Total Dross Qty.</th>
+                                    <td colspan="3" class="val-num val-dross" style="text-align:left;">
+                                        <?php echo fmt2($batch_data['TOTAL_DROSS'] ?? 0); ?><span class="unit-tag" style="color:#dc2626;">Kg.</span>
+                                    </td>
+                                    <th>Balance Qty.</th>
+                                    <td colspan="3" class="val-num val-balance" style="text-align:left;">
+                                        <?php echo fmt2($batch_data['BALANCE_BATCH'] ?? 0); ?><span class="unit-tag" style="color:#059669;">Kg.</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
 
                 </div>
