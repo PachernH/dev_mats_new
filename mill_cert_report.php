@@ -29,33 +29,218 @@ $group_func  = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], 
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
     <style>
-        body { font-family: 'Segoe UI', 'Tahoma', 'Sarabun', sans-serif; background-color: #f8fafc; color: #334155; }
-        .filter-card {
-            background: #ffffff; border-radius: 12px; padding: 20px 24px;
-            border: 1px solid #e2e8f0; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        body { 
+            font-family: 'Segoe UI', 'Tahoma', 'Sarabun', sans-serif; 
+            background-color: #f1f5f9; 
+            color: #1e293b; 
         }
-        .form-label-sm { font-size: 12.5px; font-weight: 700; color: #475569; margin-bottom: 4px; display: block; }
-        .form-control-custom {
-            width: 100%; height: 36px; padding: 4px 10px; font-size: 13.5px; font-weight: 600;
-            color: #1e293b; border: 1px solid #cbd5e1; border-radius: 6px; background-color: #fff;
-        }
-        .form-control-custom:focus { border-color: #2563eb; outline: none; }
-        .btn-mc {
-            height: 36px; padding: 0 16px; font-size: 13px; font-weight: 700;
-            border-radius: 6px; border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-        }
-        .btn-mc-primary { background-color: #2563eb; color: #fff; }
-        .btn-mc-primary:hover { background-color: #1d4ed8; }
-        .btn-mc-success { background-color: #059669; color: #fff; }
-        .btn-mc-success:hover { background-color: #047857; }
-        .btn-mc-outline { background-color: #fff; color: #334155; border: 1px solid #cbd5e1; }
-        .btn-mc-outline:hover { background-color: #f1f5f9; }
 
-        /* กรอบเลื่อนแนวนอนบนหน้าจอ กรณีจอเล็กกว่ากระดาษ A4 */
+        /* การ์ดควบคุมหลัก */
+        .mc-control-card {
+            background: #ffffff;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+
+        /* แถบหัวข้อด้านบนของการ์ด */
+        .mc-card-header {
+            background: linear-gradient(to right, #f8fafc, #ffffff);
+            padding: 14px 24px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .mc-card-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+        }
+        .mc-card-badge {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #2563eb;
+            background-color: #eff6ff;
+            border: 1px solid #bfdbfe;
+            padding: 3px 10px;
+            border-radius: 20px;
+        }
+
+        /* พื้นที่ฟอร์มด้านใน */
+        .mc-card-body {
+            padding: 20px 24px;
+        }
+
+        .form-label-modern {
+            font-size: 12px;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        /* ช่อง Input และ Select */
+        .form-control-modern {
+            width: 100%;
+            height: 40px;
+            padding: 6px 12px;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #0f172a;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 8px;
+            background-color: #f8fafc;
+            transition: all 0.2s ease;
+        }
+        .form-control-modern:hover {
+            border-color: #94a3b8;
+            background-color: #ffffff;
+        }
+        .form-control-modern:focus {
+            border-color: #2563eb;
+            background-color: #ffffff;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+            outline: none;
+        }
+
+        /* เน้นช่องกรอกเลข Invoice ให้เด่น */
+        .input-highlight {
+            border-color: #93c5fd;
+            background-color: #eff6ff;
+            color: #1e3a8a;
+            font-size: 14px;
+        }
+
+        /* ปุ่มกดต่างๆ */
+        .btn-modern {
+            height: 40px;
+            padding: 0 16px;
+            font-size: 13.5px;
+            font-weight: 600;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+        .btn-modern:active {
+            transform: translateY(1px);
+        }
+
+        .btn-modern-primary {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: #ffffff;
+            box-shadow: 0 2px 4px rgba(37, 99, 235, 0.25);
+        }
+        .btn-modern-primary:hover {
+            background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+            box-shadow: 0 4px 8px rgba(37, 99, 235, 0.35);
+        }
+
+        .btn-modern-success {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            color: #ffffff;
+            box-shadow: 0 2px 4px rgba(5, 150, 105, 0.25);
+        }
+        .btn-modern-success:hover {
+            background: linear-gradient(135deg, #047857 0%, #065f46 100%);
+            box-shadow: 0 4px 8px rgba(5, 150, 105, 0.35);
+        }
+
+        .btn-modern-excel {
+            height: 36px;
+            padding: 0 14px;
+            font-size: 12.5px;
+            background-color: #ffffff;
+            color: #15803d;
+            border: 1.5px solid #bbf7d0;
+        }
+        .btn-modern-excel:hover {
+            background-color: #f0fdf4;
+            border-color: #4ade80;
+        }
+
+        /* แถบตัวเลือกด้านล่าง (Footer Bar ของการ์ด) */
+        .mc-options-bar {
+            background-color: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            padding: 12px 24px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .option-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            padding: 5px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            cursor: pointer;
+            margin: 0;
+            transition: all 0.15s ease;
+        }
+        .option-pill:hover {
+            border-color: #94a3b8;
+            background: #f1f5f9;
+        }
+        .option-pill input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: #2563eb;
+            cursor: pointer;
+            margin: 0;
+        }
+
+        .select-standard-inline {
+            height: 34px;
+            padding: 2px 10px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #1e293b;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            background-color: #ffffff;
+        }
+
+        /* กรอบเลื่อนแนวนอนบนหน้าจอ */
         .preview-scroll-wrapper {
             width: 100%;
             overflow-x: auto;
             padding-bottom: 20px;
+        }
+
+        /* กล่องว่างตอนยังไม่ค้นหาข้อมูล */
+        .empty-state-box {
+            background: #ffffff;
+            border: 2px dashed #cbd5e1;
+            border-radius: 14px;
+            text-align: center;
+            color: #64748b;
+            padding: 80px 20px;
+            margin-bottom: 20px;
         }
     </style>
 </head>
@@ -90,68 +275,109 @@ $group_func  = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], 
         <div class="content">
             <div class="container-fluid">
                 
-                <!-- กล่องค้นหาและตัวเลือก (ซ่อนอัตโนมัติตอนสั่งพิมพ์) -->
-                <div class="filter-card no-print">
-                    <div class="row" style="margin-bottom: 12px;">
-                        <div class="col-md-2 col-sm-6">
-                            <label class="form-label-sm">Invoice / Pre-Pack No.</label>
-                            <input type="text" id="txtCode" class="form-control-custom" style="text-transform: uppercase;" placeholder="เช่น MAT-E-260220">
-                        </div>
-                        <div class="col-md-3 col-sm-6">
-                            <label class="form-label-sm">รูปแบบฟอร์ม (Template)</label>
-                            <select id="cmbTemplate" class="form-control-custom" onchange="toggleOptions()">
-                                <option value="FORM1">MCTFFORM1 / PPMCFORM1 (1 แถวมาตรฐาน)</option>
-                                <option value="FORM2" selected>MCTFFORM2 (3 แถว MAX/MIN/ACTUAL)</option>
-                                <option value="FORM21">MCTFFORM21 (3 แถว + ธาตุ Pb)</option>
-                                <option value="FORM3">MCTFFORM3 (4 แถว + ธาตุรอง 2 ชั้น)</option>
-                                <option value="FORM4">MCTFFORM4 (ASTM B209 - MPa)</option>
-                                <option value="FORM4_KSI">MCTFFORM4-1 (ASTM B209 - KSI)</option>
-                                <option value="FORM4A">MCTFFORM4A (ASTM B209 + Country Smelt - MPa)</option>
-                                <option value="FORM4A_KSI">MCTFFORM4A-1 (ASTM B209 + Country Smelt - KSI)</option>
-                                <option value="FORM5">MCTFFORM5 (3 แถว + KSI + SCD/MD)</option>
-                            </select>
-                        </div>
-                        <div class="col-md-3 col-sm-6">
-                            <label class="form-label-sm">หัวข้อเอกสาร (Form Name)</label>
-                            <select id="cmbFormTitle" class="form-control-custom">
-                                <option>MILL CERTIFICATE</option>
-                                <option>TEST CERTIFICATE</option>
-                                <option>MILL TEST CERTIFICATE</option>
-                                <option>MANUFACTURER 'S CERTIFICATE</option>
-                                <option>RAW MATERIAL TEST CERTIFICATE</option>
-                                <option>SELF INSPECTION CERTIFICATE</option>
-                                <option>SELF INSPECTION REPORT</option>
-                                <option>CHEMICAL PROPERTIES</option>
-                                <option>MATERIAL CERTIFICATE (MILL TEST CERTIFICATE)</option>
-                            </select>
-                        </div>
-                        <div class="col-md-2 col-sm-6">
-                            <label class="form-label-sm">Special Invoice (HAITI)</label>
-                            <input type="text" id="txtSpecialInvoice" class="form-control-custom" style="text-transform: uppercase;" placeholder="ระบุถ้ามี">
-                        </div>
-                        <div class="col-md-2 col-sm-12" style="padding-top: 22px; display: flex; gap: 6px;">
-                            <button type="button" class="btn-mc btn-mc-primary" style="flex:1;" onclick="loadCertificate()">ดึงข้อมูล</button>
-                            <button type="button" class="btn-mc btn-mc-success" style="flex:1;" onclick="window.print()">พิมพ์ PDF</button>
+                <!-- กล่องค้นหาและตัวเลือก -->
+                <div class="mc-control-card no-print">
+                    <div class="mc-card-header">
+                        <h4 class="mc-card-title">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                            ตั้งค่าและออกใบรับรองคุณภาพ (Mill Certificate)
+                        </h4>
+                        <span class="mc-card-badge">A4 Landscape Format</span>
+                    </div>
+
+                    <div class="mc-card-body">
+                        <div class="row">
+                            <!-- ช่องค้นหารวม Invoice / Pre-Pack / Special Invoice (HAITI) -->
+                            <div class="col-md-3 col-sm-6" style="margin-bottom: 10px;">
+                                <label class="form-label-modern">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                    Invoice / Pre-Pack / Special Inv.
+                                </label>
+                                <div style="position: relative;">
+                                    <input type="text" id="txtCode" class="form-control-modern input-highlight" style="text-transform: uppercase;" placeholder="เช่น MAT-E-250257">
+                                    <input type="hidden" id="txtSpecialInvoice" value="">
+                                </div>
+                                <div id="haitiBadgeArea" style="display:none; margin-top: 6px;">
+                                    <span style="display:inline-flex; align-items:center; gap:6px; background:#fef3c7; color:#92400e; border:1px solid #f59e0b; padding:3px 9px; border-radius:6px; font-size:11.5px; font-weight:600;">
+                                        <span>HAITI Special Inv: <b id="lblSpecialInv">-</b></span>
+                                        <a href="javascript:void(0)" onclick="promptHaitiSpecialInvoice()" style="color:#b45309; text-decoration:underline; margin-left:4px;">แก้ไข</a>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- รูปแบบฟอร์ม (Template) -->
+                            <div class="col-md-4 col-sm-6" style="margin-bottom: 10px;">
+                                <label class="form-label-modern">รูปแบบฟอร์ม (Template)</label>
+                                <select id="cmbTemplate" class="form-control-modern" onchange="toggleOptions()">
+                                    <option value="FORM1">MCTFFORM1 / PPMCFORM1 (1 แถวมาตรฐาน)</option>
+                                    <option value="FORM2" selected>MCTFFORM2 (3 แถว MAX/MIN/ACTUAL)</option>
+                                    <option value="FORM21">MCTFFORM21 (3 แถว + ธาตุ Pb)</option>
+                                    <option value="FORM3">MCTFFORM3 (4 แถว + ธาตุรอง 2 ชั้น)</option>
+                                    <option value="FORM4">MCTFFORM4 (ASTM B209 - MPa)</option>
+                                    <option value="FORM4_KSI">MCTFFORM4-1 (ASTM B209 - KSI)</option>
+                                    <option value="FORM4A">MCTFFORM4A (ASTM B209 + Country Smelt - MPa)</option>
+                                    <option value="FORM4A_KSI">MCTFFORM4A-1 (ASTM B209 + Country Smelt - KSI)</option>
+                                </select>
+                            </div>
+
+                            <!-- หัวข้อเอกสาร (Form Name) -->
+                            <div class="col-md-3 col-sm-6" style="margin-bottom: 10px;">
+                                <label class="form-label-modern">หัวข้อเอกสาร (Form Name)</label>
+                                <select id="cmbFormTitle" class="form-control-modern">
+                                    <option>MILL CERTIFICATE</option>
+                                    <option>TEST CERTIFICATE</option>
+                                    <option>MILL TEST CERTIFICATE</option>
+                                    <option>MANUFACTURER 'S CERTIFICATE</option>
+                                    <option>RAW MATERIAL TEST CERTIFICATE</option>
+                                    <option>SELF INSPECTION CERTIFICATE</option>
+                                    <option>SELF INSPECTION REPORT</option>
+                                    <option>CHEMICAL PROPERTIES</option>
+                                    <option>MATERIAL CERTIFICATE (MILL TEST CERTIFICATE)</option>
+                                </select>
+                            </div>
+
+                            <!-- ปุ่มดำเนินการ -->
+                            <div class="col-md-2 col-sm-6" style="padding-top: 23px; display: flex; gap: 8px;">
+                                <button type="button" class="btn-modern btn-modern-primary" style="flex:1;" onclick="resetAndLoad()">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                                    ดึงข้อมูล
+                                </button>
+                                <button type="button" class="btn-modern btn-modern-success" style="flex:1;" onclick="window.print()">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                                    พิมพ์ PDF
+                                </button>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="row" style="align-items: center; border-top: 1px solid #f1f5f9; padding-top: 12px;">
-                        <div class="col-md-6 col-sm-12" style="display: flex; flex-wrap: wrap; align-items: center; gap: 15px;">
-                            <label style="margin: 0; font-size: 13px; cursor: pointer;">
-                                <input type="checkbox" id="chkMaxMin"> Show Max-Min Thickness
+                    <div class="mc-options-bar">
+                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+                            <label class="option-pill">
+                                <input type="checkbox" id="chkMaxMin">
+                                <span>Show Max-Min Thickness</span>
                             </label>
-                            <label style="margin: 0; font-size: 13px; cursor: pointer;">
-                                <input type="checkbox" id="chkStandard" checked> Show Standard:
-                            </label>
-                            <select id="cmbStandard" class="form-control-custom" style="width: 210px; height: 32px; font-size: 12.5px;">
-                                <option value="ALUMINIUM ASSOCIATION">ALUMINIUM ASSOCIATION</option>
-                                <option value="ASTM B209">ASTM B209</option>
-                                <option value="ASTM B209-14">ASTM B209-14</option>
-                            </select>
+
+                            <div class="option-pill" style="padding-right: 6px;">
+                                <label style="margin:0; display:flex; align-items:center; gap:7px; cursor:pointer;">
+                                    <input type="checkbox" id="chkStandard" checked>
+                                    <span>Standard :</span>
+                                </label>
+                                <select id="cmbStandard" class="select-standard-inline">
+                                    <option value="ALUMINIUM ASSOCIATION">ALUMINIUM ASSOCIATION</option>
+                                    <option value="ASTM B209">ASTM B209</option>
+                                </select>
+                            </div>
                         </div>
-                        <div class="col-md-6 col-sm-12 text-right">
-                            <button type="button" class="btn-mc btn-mc-outline" onclick="exportExcel('DATA')">Export Data (Excel)</button>
-                            <button type="button" class="btn-mc btn-mc-outline" onclick="exportExcel('MAB')">Export MAB (Excel)</button>
+
+                        <div style="display: flex; gap: 8px;">
+                            <button type="button" class="btn-modern btn-modern-excel" onclick="exportExcel('DATA')">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                Export Data (Excel)
+                            </button>
+                            <button type="button" class="btn-modern btn-modern-excel" onclick="exportExcel('MAB')">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                Export MAB (Excel)
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -159,8 +385,10 @@ $group_func  = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], 
                 <!-- พื้นที่แสดงตัวอย่างเอกสาร A4 -->
                 <div class="preview-scroll-wrapper">
                     <div id="printArea" class="sheet-container">
-                        <div style="text-align: center; color: #94a3b8; padding: 60px 0; font-size: 15px;">
-                            กรุณากรอกเลขที่ Invoice หรือ Pre-Pack No. แล้วกดปุ่ม <b>"ดึงข้อมูล"</b>
+                        <div class="empty-state-box">
+                            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" style="margin-bottom: 12px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                            <div style="font-size: 16px; font-weight: 600; color: #475569; margin-bottom: 4px;">ยังไม่มีข้อมูลเอกสารที่แสดง</div>
+                            <div style="font-size: 13.5px;">กรุณากรอกเลขที่ <b>Invoice</b> หรือ <b>Pre-Pack No.</b> ด้านบน แล้วกดปุ่ม <b>"ดึงข้อมูล"</b></div>
                         </div>
                     </div>
                 </div>
@@ -179,29 +407,53 @@ $group_func  = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], 
 <script>
 let currentCertData = null;
 
-// กด Enter ในช่อง txtCode ให้ดึงข้อมูลทันที
+// กด Enter ในช่อง txtCode ให้ล้างค่า Special Invoice เก่าแล้วดึงข้อมูลทันที
 document.getElementById('txtCode').addEventListener('keypress', function(e) {
     if (e.key === 'Enter') {
         e.preventDefault();
-        loadCertificate();
+        resetAndLoad();
     }
 });
 
 function toggleOptions() {
     const tpl = document.getElementById('cmbTemplate').value;
     if (tpl.startsWith('FORM4')) {
-        document.getElementById('cmbStandard').value = 'ASTM B209-14';
+        document.getElementById('cmbStandard').value = 'ASTM B209';
         document.getElementById('cmbFormTitle').value = 'MILL TEST CERTIFICATE';
     }
 }
 
+function resetAndLoad() {
+    document.getElementById('txtSpecialInvoice').value = '';
+    document.getElementById('haitiBadgeArea').style.display = 'none';
+    window._askedHaitiForCode = null;
+    loadCertificate();
+}
+
+function promptHaitiSpecialInvoice() {
+    const currentSp = document.getElementById('txtSpecialInvoice').value;
+    const sp = prompt('ลูกค้ารายนี้คือ HAITI\nกรุณาระบุเลข Special Invoice No. (ห้ามขึ้นต้นด้วย MAT-...):', currentSp);
+    if (sp !== null) {
+        const cleanSp = sp.trim().toUpperCase();
+        const invalidPrefixes = ["MAT-Z-", "MAT-E-", "MAT-C-", "MAT-S-", "MAT-H-", "MAT-N-", "MAT-T-", "MAT-PP"];
+        if (invalidPrefixes.some(p => cleanSp.startsWith(p))) {
+            alert('Special Invoice No. ไม่ถูกต้อง (ห้ามขึ้นต้นด้วยรหัสเอกสารภายใน MAT-...)');
+            return promptHaitiSpecialInvoice();
+        }
+        document.getElementById('txtSpecialInvoice').value = cleanSp;
+        loadCertificate();
+    }
+}
+
 async function loadCertificate() {
-    const code = document.getElementById('txtCode').value.trim();
+    const code = document.getElementById('txtCode').value.trim().toUpperCase();
     if (!code) return alert('กรุณากรอกเลขที่เอกสาร');
+
+    const specialInv = document.getElementById('txtSpecialInvoice').value.trim().toUpperCase();
 
     const params = new URLSearchParams({
         code: code,
-        special_invoice: document.getElementById('txtSpecialInvoice').value.trim(),
+        special_invoice: specialInv,
         form_title: document.getElementById('cmbFormTitle').value,
         show_max_min: document.getElementById('chkMaxMin').checked ? 1 : 0,
         show_standard: document.getElementById('chkStandard').checked ? 1 : 0,
@@ -214,6 +466,19 @@ async function loadCertificate() {
         const res = await fetch(`model/get_mill_cert.php?${params.toString()}`);
         const data = await res.json();
 
+        // กรณีผู้ใช้พิมพ์เลข Special Invoice เข้ามาตรงๆ แต่ระบบต้องใช้เลข MAT-... อ้างอิง
+        if (data.status === 'require_internal_code') {
+            const internalCode = prompt(`ตรวจพบเลข Special Invoice: ${data.special_invoice}\nกรุณาระบุเลขที่ Invoice ภายใน (เช่น MAT-E-xxxxxx) เพื่อดึงข้อมูล:`);
+            if (internalCode && internalCode.trim() !== '') {
+                document.getElementById('txtCode').value = internalCode.trim().toUpperCase();
+                document.getElementById('txtSpecialInvoice').value = data.special_invoice;
+                return loadCertificate();
+            } else {
+                document.getElementById('printArea').innerHTML = `<div style="text-align:center; color:#dc2626; padding: 60px 0;">ยกเลิกการดึงข้อมูล</div>`;
+                return;
+            }
+        }
+
         if (data.status !== 'success') {
             alert(data.message);
             document.getElementById('printArea').innerHTML = `<div style="text-align:center; color:#dc2626; padding: 60px 0;">${data.message}</div>`;
@@ -221,6 +486,23 @@ async function loadCertificate() {
         }
 
         currentCertData = data;
+
+        // ตรวจสอบเงื่อนไขลูกค้า HAITI อัตโนมัติ
+        if (data.header.customer_id === 'HAITI') {
+            const activeSp = data.header.special_invoice || specialInv;
+            document.getElementById('haitiBadgeArea').style.display = 'block';
+            document.getElementById('lblSpecialInv').innerText = activeSp || '(ใช้เลข Invoice ปกติ)';
+            
+            // ถ้ายังไม่ได้กรอก Special Invoice ให้เด้งถามอัตโนมัติครั้งแรก
+            if (activeSp === '' && window._askedHaitiForCode !== code) {
+                window._askedHaitiForCode = code;
+                setTimeout(() => promptHaitiSpecialInvoice(), 150);
+            }
+        } else {
+            document.getElementById('haitiBadgeArea').style.display = 'none';
+            window._askedHaitiForCode = null;
+        }
+
         renderSelectedTemplate();
     } catch (err) {
         alert('เกิดข้อผิดพลาดในการเชื่อมต่อ API: ' + err.message);
@@ -239,9 +521,8 @@ function renderSelectedTemplate() {
         case 'FORM3':      area.innerHTML = renderTemplateForm3(currentCertData); break;
         case 'FORM4':      area.innerHTML = renderTemplateForm4(currentCertData, false, false); break;
         case 'FORM4_KSI':  area.innerHTML = renderTemplateForm4(currentCertData, true, false); break;
-        case 'FORM4A':     area.innerHTML = renderTemplateForm4(currentCertData, false, true); break;
-        case 'FORM4A_KSI': area.innerHTML = renderTemplateForm4(currentCertData, true, true); break;
-        case 'FORM5':      area.innerHTML = renderTemplateForm5(currentCertData); break;
+        case 'FORM4A':     area.innerHTML = renderTemplateForm4A(currentCertData, false); break;
+        case 'FORM4A_KSI': area.innerHTML = renderTemplateForm4A(currentCertData, true); break;
     }
 }
 

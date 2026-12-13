@@ -21,29 +21,66 @@ $showStandard   = isset($_GET['show_standard']) ? (int)$_GET['show_standard'] : 
 $standardName   = isset($_GET['standard_name']) ? trim($_GET['standard_name']) : 'ALUMINIUM ASSOCIATION';
 
 if (empty($codeId)) {
-    echo json_encode(["status" => "error", "message" => "กรุณาระบุเลขที่ Invoice หรือ Pre-Pack No."]);
+    echo json_encode(["status" => "error", "message" => "กรุณาระบุเลขที่ Invoice, Pre-Pack No. หรือ Special Invoice"]);
     exit;
 }
 
 // ตรวจสอบเงื่อนไข Special Invoice ห้ามขึ้นต้นด้วยรหัสเอกสารภายใน
-$invalidPrefixes = ["MAT-Z-", "MAT-E-", "MAT-C-", "MAT-S-", "MAT-H-", "MAT-N-", "MAT-T-"];
+$invalidPrefixes = ["MAT-Z-", "MAT-E-", "MAT-C-", "MAT-S-", "MAT-H-", "MAT-N-", "MAT-T-", "MAT-PP"];
 if ($specialInvoice !== "") {
     foreach ($invalidPrefixes as $prefix) {
         if (strpos($specialInvoice, $prefix) === 0) {
-            echo json_encode(["status" => "error", "message" => "Invoice No. พิเศษไม่ถูกต้อง (ห้ามขึ้นต้นด้วย $prefix)"]);
+            echo json_encode(["status" => "error", "message" => "Special Invoice No. ไม่ถูกต้อง (ห้ามขึ้นต้นด้วย $prefix)"]);
             exit;
         }
     }
 }
 
 try {
+    // ตรวจสอบว่าเป็นรหัสเอกสารภายใน (MAT-...) หรือเป็นเลข Special Invoice ของ HAITI
+    $isInternalCode = false;
+    foreach ($invalidPrefixes as $prefix) {
+        if (strpos($codeId, $prefix) === 0) {
+            $isInternalCode = true;
+            break;
+        }
+    }
+
+    // ถ้าไม่ได้ขึ้นต้นด้วย MAT-... ให้ถือว่าเป็น Special Invoice และลองค้นหา INVOICE_NO จริงใน INVCPRCS1
+    if (!$isInternalCode) {
+        $foundInternalInv = "";
+        try {
+            $stmtFindSpecial = $conn->prepare("SELECT TOP 1 INVOICE_NO FROM INVCPRCS1 WHERE INV1_SPECIALINVOICE = :sp");
+            $stmtFindSpecial->execute([':sp' => $codeId]);
+            $foundInv = $stmtFindSpecial->fetch();
+            if ($foundInv && !empty($foundInv['INVOICE_NO'])) {
+                $foundInternalInv = cleanStr($foundInv['INVOICE_NO']);
+            }
+        } catch (Exception $e) {
+            // ข้ามหากไม่มีคอลัมน์ INV1_SPECIALINVOICE ในฐานข้อมูล
+        }
+
+        if ($foundInternalInv !== "") {
+            $specialInvoice = $codeId;
+            $codeId = $foundInternalInv;
+        } else {
+            // แจ้งให้หน้าเว็บถามเลข Invoice ภายใน (MAT-E-xxxxxx) เพื่อใช้อ้างอิงดึงข้อมูล
+            echo json_encode([
+                "status" => "require_internal_code",
+                "special_invoice" => $codeId,
+                "message" => "กรุณาระบุเลขที่ Invoice ภายใน (เช่น MAT-E-xxxxxx) สำหรับ Special Invoice: $codeId"
+            ]);
+            exit;
+        }
+    }
+
     $isPrePack = (substr($codeId, 0, 6) === "MAT-PP");
 
-    // 1. ดึงรายการสินค้าหลัก
+// 1. ดึงรายการสินค้าหลัก (เพิ่ม LEFT JOIN INVCPRCS2 เพื่อดึง INV2_ENDCUSTOMERPO)
     if ($isPrePack) {
         $sql = "SELECT A.PREPACK_NO, A.PRODUCT_NO, A.CSTMSPPL_ID, A.CTM2_PONO, A.CTM2_CUSTOMERPARTNO, A.NET_WEIGHT,
                        B.COIL_NO, B.LINE_PROCESS, B.PRODUCT_ID, B.ALLOY, B.TEMPER, B.THICKNESS, B.WIDTH, B.LENGTH,
-                       B.CRSH_UOMDIMENSION, B.SALEORDER_NO, '' AS INV3_MATERIALIN
+                       B.CRSH_UOMDIMENSION, B.SALEORDER_NO, '' AS INV3_MATERIALIN, '' AS INV2_ENDCUSTOMERPO
                 FROM PREPCKNG2 AS A
                 INNER JOIN CRSHPROD1 AS B ON B.PRODUCT_NO = A.PRODUCT_NO
                 WHERE A.PREPACK_NO = :code
@@ -52,9 +89,10 @@ try {
         $sql = "SELECT A.INVOICE_NO, A.INVOICE_ITEM, A.SKID_NO, A.PRODUCT_NO, A.INV3_MATERIALIN, A.COIL_NO, A.CSTMSPPL_ID,
                        A.INV3_PONO, A.INV3_CUSTOMERPARTNO, A.IN3U_NETWEIGHT, A.PRODUCT_ID, A.ALLOY, A.TEMPER,
                        A.IN3U_THICKNESS, A.IN3U_WIDTH, A.IN3U_LENGTH, A.IN3U_UOMDIMENSION, A.THICKNESS, A.WIDTH,
-                       A.LENGTH, B.LINE_PROCESS, B.SALEORDER_NO
+                       A.LENGTH, B.LINE_PROCESS, B.SALEORDER_NO, D.INV2_ENDCUSTOMERPO
                 FROM INVCPRCS3 AS A
                 INNER JOIN PACKPROD1 AS B ON B.PRODUCT_NO = A.PRODUCT_NO
+                LEFT JOIN INVCPRCS2 AS D ON A.INVOICE_NO = D.INVOICE_NO AND A.INVOICE_ITEM = D.INVOICE_ITEM
                 WHERE A.INVOICE_NO = :code
                 ORDER BY A.INVOICE_ITEM ASC";
     }
@@ -83,12 +121,14 @@ try {
         $certAddress = trim(cleanStr($custRow['CONSIGNEE_ADDRESS1'] ?? '') . ' ' . cleanStr($custRow['CONSIGNEE_ADDRESS2'] ?? '') . ' ' . cleanStr($custRow['CONSIGNEE_ADDRESS3'] ?? ''));
     }
 
-    // 3. ดึงหมายเหตุท้ายเอกสาร (INV1_MCREMARK1 - 8)
+    // 3. ดึงหมายเหตุท้ายเอกสาร (INV1_MCREMARK1 - 8) และ INV1_MAL_INVOICE
     $mcRemarks = [];
+    $malInvoice = "";
     $stmtInv = $conn->prepare("SELECT * FROM INVCPRCS1 WHERE INVOICE_NO = :inv");
     $stmtInv->execute([':inv' => $codeId]);
     $invRow = $stmtInv->fetch();
     if ($invRow) {
+        $malInvoice = cleanStr($invRow['INV1_MAL_INVOICE'] ?? '');
         for ($i = 1; $i <= 8; $i++) {
             $rem = cleanStr($invRow["INV1_MCREMARK$i"] ?? '');
             if ($rem !== '') $mcRemarks[] = $rem;
@@ -232,15 +272,27 @@ try {
             $minThk = 0; $maxThk = 0;
         }
 
-        // ค่ามาตรฐานจาก STNDMSTR1
+        // ค่ามาตรฐานจาก STNDMSTR1 (รองรับทั้งตรงเป๊ะและกรณี Length = 0)
         $stmtStnd->execute([
             ':alloy'  => cleanStr($r['ALLOY']),
             ':temper' => $temper,
-            ':thk'    => (float)$r['THICKNESS'],
-            ':wid'    => (float)$r['WIDTH'],
-            ':len'    => $stndLen
+            ':thk'    => round((float)$r['THICKNESS'], 3),
+            ':wid'    => round((float)$r['WIDTH'], 3),
+            ':len'    => round((float)$stndLen, 3)
         ]);
         $stndRow = $stmtStnd->fetch();
+
+        // ถ้าไม่เจอ (เช่น ใน STNDMSTR1 บันทึก LENGTH = 0 หรือ WIDTH = 0) ให้ลองค้นหาแบบ LENGTH = 0
+        if (!$stndRow && $stndLen > 0) {
+            $stmtStnd->execute([
+                ':alloy'  => cleanStr($r['ALLOY']),
+                ':temper' => $temper,
+                ':thk'    => round((float)$r['THICKNESS'], 3),
+                ':wid'    => round((float)$r['WIDTH'], 3),
+                ':len'    => 0
+            ]);
+            $stndRow = $stmtStnd->fetch();
+        }
 
         // ข้อมูล ASTM B209 (MCTFFORM4)
         $stmtAstm->execute([':pno' => $productNo]);
@@ -268,8 +320,6 @@ try {
                 if ($thkVal > 0 && $widVal > 0 && $lenVal > 0) {
                     $iUnit = (float)($astmRow['I_UNIT'] ?? 0);
                 }
-            } else {
-                $recNoStr = "*" . $recCounter;
             }
         }
 
@@ -280,6 +330,7 @@ try {
             "ref_coil_no"    => $refCoil,
             "customer_part"  => $isPrePack ? cleanStr($r['CTM2_CUSTOMERPARTNO']) : cleanStr($r['INV3_CUSTOMERPARTNO']),
             "po_no"          => $isPrePack ? cleanStr($r['CTM2_PONO']) : cleanStr($r['INV3_PONO']),
+            "end_customer_po"=> cleanStr($r['INV2_ENDCUSTOMERPO'] ?? ''),
             "batch_no"       => $batchNo,
             "alloy"          => $alloy,
             "caster"         => $caster,
@@ -288,7 +339,7 @@ try {
             "secondary_smelt"=> $secondarySmelt,
             "country_melt"   => $countryMelt,
             "country_origin" => $countryOrigin,
-            "origin_remark"  => "Country of origin: $countryOrigin  Country of melt: $countryMelt  Country of largest smelt: $primarySmelt  Country of second largest smelt: $secondarySmelt",
+            "origin_remark"  => "Country of origin: $countryOrigin  Country of most recent cast: $countryMelt  Country of largest smelt: $primarySmelt  Country of second largest smelt: $secondarySmelt",
             "dimension" => [
                 "thickness"     => $isPrePack ? round((float)$r['THICKNESS'], 3) : round((float)$r['IN3U_THICKNESS'], 3),
                 "width"         => $isPrePack ? round((float)$r['WIDTH'], 3) : round((float)$r['IN3U_WIDTH'], 3),
@@ -309,7 +360,6 @@ try {
                 "max"    => $chemMax
             ],
             "mechanical" => [
-                // เก็บทั้ง KSI (ค่าดิบ) และ MPa (คูณ 6.89) ไว้ให้ Frontend เลือกใช้ตามฟอร์ม
                 "uts_ksi"       => $uts1,
                 "uts2_ksi"      => $uts2,
                 "uts3_ksi"      => $uts3,
@@ -357,6 +407,11 @@ try {
                 "dimension"  => $dimensionRes
             ]
         ];
+
+        $originRemark = "Country of origin: $countryOrigin  Country of most recent cast: $countryMelt  Country of largest smelt: $primarySmelt  Country of second largest smelt: $secondarySmelt";
+        if ($customerId === "MANC") {
+            $originRemark = "COUNTRY OF ORIGIN - $countryOrigin COUNTRY OF ORIGIN MARKING – $countryOrigin  1. COUNTRY OF MELT  $countryMelt  2. LARGEST COUNTRY OF SMELT $primarySmelt 3. SECOND LARGEST COUNTRY OF SMELT  $secondarySmelt";
+        }        
     }
 
     echo json_encode([
@@ -366,6 +421,9 @@ try {
             "company_address" => "38/32 MOO 5, LAEM CHABANG INDUSTRIAL ESTATE, TUNGSUKLA, SRIRACHA, CHONBURI, 20230 THAILAND",
             "form_title"      => $formTitle,
             "invoice_no"      => $displayInvoice ?? $codeId,
+            "mal_invoice"     => $malInvoice,
+            "internal_code"   => $codeId,
+            "special_invoice" => $specialInvoice,
             "print_date"      => date("d/m/Y"),
             "customer_id"     => $customerId,
             "issue_company"   => $certCompany,
