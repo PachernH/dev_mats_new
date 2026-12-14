@@ -40,49 +40,46 @@ function renderCommonHeader(h, showFactoryAddress = false, showStandardRight = f
     `;
 }
 
-// สร้างแถวข้อความรับรองท้ายตาราง (รวมเป็นตารางเดียว)
-function renderTableCertFooter(colspan) {
-    return `
-        <tfoot>
-            <tr class="table-cert-row">
-                <td colspan="${colspan}">
-                    WE HAVE CERTIFY THAT MATERIAL DESCRIBED HERE IN HAS BEEN MANUFACTURED AND TESTED WITH SATISFACTORY RESULTS IN ACCORDANCE WITH THE REQUIREMENT OF THE ABOVE MATERIAL SPECIFICATION
-                </td>
-            </tr>
-        </tfoot>
-    `;
-}
-
-// สร้างส่วนท้ายเอกสาร (หมายเหตุ + ช่องลงนาม จัดตำแหน่ง TECHNICAL MANAGER ใต้เส้น APPROVED BY)
-function renderCommonFooter(h, isTechnicalManager = false) {
+// สร้างส่วนท้ายตารางแบบครบชุด (ข้อความรับรอง + หมายเหตุ + ช่องลงนาม อยู่ในกรอบตารางเดียวกันทุกฟอร์ม)
+function renderTableFullFooter(colspan, h, isTechnicalManager = true) {
     let remarksHtml = '';
     if (h.auto_remark) remarksHtml += `<div>${h.auto_remark}</div>`;
     if (h.mc_remarks && h.mc_remarks.length > 0) {
         h.mc_remarks.forEach(r => { remarksHtml += `<div>${r}</div>`; });
     }
+
     return `
-        <div class="cert-footer">
-            ${remarksHtml ? `<div class="cert-remarks">${remarksHtml}</div>` : ''}
-            <table class="sign-table">
-                <tr>
-                    <td class="sign-label">ISSUED BY :</td>
-                    <td class="sign-line-cell"><div class="sign-underline"></div></td>
-                    <td class="sign-label" style="padding-left: 10px;">DATE :</td>
-                    <td class="sign-date-cell"><div class="sign-underline"></div></td>
-                    <td class="sign-spacer"></td>
-                    <td class="sign-label">APPROVED BY :</td>
-                    <td class="sign-line-cell"><div class="sign-underline"></div></td>
-                    <td class="sign-label" style="padding-left: 10px;">DATE :</td>
-                    <td class="sign-date-cell"><div class="sign-underline"></div></td>
-                </tr>
-                ${isTechnicalManager ? `
-                <tr>
-                    <td colspan="6"></td>
-                    <td class="sign-role-text">TECHNICAL MANAGER</td>
-                    <td colspan="2"></td>
-                </tr>` : ''}
-            </table>
-        </div>
+        <tfoot>
+            <tr class="table-cert-row-unified">
+                <td colspan="${colspan}">
+                    WE HAVE CERTIFY THAT MATERIAL DESCRIBED HERE IN HAS BEEN MANUFACTURED AND TESTED WITH SATISFACTORY RESULTS IN ACCORDANCE WITH THE REQUIREMENT OF THE ABOVE MATERIAL SPECIFICATION
+                </td>
+            </tr>
+            <tr class="table-sign-row-unified">
+                <td colspan="${colspan}">
+                    ${remarksHtml ? `<div class="cert-remarks" style="text-align: left; margin-bottom: 8px; font-size: 9.5px;">${remarksHtml}</div>` : ''}
+                    <table class="sign-table">
+                        <tr>
+                            <td class="sign-label">ISSUED BY :</td>
+                            <td class="sign-line-cell"><div class="sign-underline"></div></td>
+                            <td class="sign-label" style="padding-left: 10px;">DATE :</td>
+                            <td class="sign-date-cell"><div class="sign-underline"></div></td>
+                            <td class="sign-spacer"></td>
+                            <td class="sign-label">APPROVED BY :</td>
+                            <td class="sign-line-cell"><div class="sign-underline"></div></td>
+                            <td class="sign-label" style="padding-left: 10px;">DATE :</td>
+                            <td class="sign-date-cell"><div class="sign-underline"></div></td>
+                        </tr>
+                        ${isTechnicalManager ? `
+                        <tr>
+                            <td colspan="6"></td>
+                            <td class="sign-role-text">TECHNICAL MANAGER</td>
+                            <td colspan="2"></td>
+                        </tr>` : ''}
+                    </table>
+                </td>
+            </tr>
+        </tfoot>
     `;
 }
 
@@ -176,9 +173,8 @@ function renderTemplateForm1(data) {
                         </tr>
                     </thead>
                     <tbody>${rowsHtml}</tbody>
-                    ${renderTableCertFooter(30)}
+                    ${renderTableFullFooter(30, h, true)}
                 </table>
-                ${renderCommonFooter(h, true)}
             </div>
         `;
     }
@@ -187,7 +183,7 @@ function renderTemplateForm1(data) {
 }
 
 // =========================================================================
-// TEMPLATE 2: MCTFFORM2 & MCTFFORM21 (1 รายการ = 3 บรรทัด, บังคับ 1 หน้า = 10 Record)
+// TEMPLATE 2: MCTFFORM2 & MCTFFORM21 (ลบเส้นคั่นระหว่าง MAX. กับ MIN.)
 // =========================================================================
 function renderTemplateForm2(data, includePb = false) {
     const h = data.header;
@@ -212,7 +208,7 @@ function renderTemplateForm2(data, includePb = false) {
 
             return `
             <tbody class="item-group">
-                <tr>
+                <tr class="row-max-no-bottom">
                     <td rowspan="3">${item.rec_no}</td>
                     <td rowspan="3">${item.product_no}<br>${item.ref_coil_no}</td>
                     <td rowspan="3">${item.customer_part}<br>${item.po_no}</td>
@@ -228,7 +224,7 @@ function renderTemplateForm2(data, includePb = false) {
                     <td>${fmt(item.mechanical.stnd_max_elong, 2, true)}</td>
                     <td>${item.result.appearance}</td>
                 </tr>
-                <tr>
+                <tr class="row-min-no-top">
                     <td><b>MIN.</b></td>
                     ${minCells}
                     <td>${fmt(item.mechanical.stnd_min_uts_mpa, 2, true)}</td>
@@ -280,9 +276,8 @@ function renderTemplateForm2(data, includePb = false) {
                         </tr>
                     </thead>
                     ${bodyHtml}
-                    ${renderTableCertFooter(totalCols)}
+                    ${renderTableFullFooter(totalCols, h, true)}
                 </table>
-                ${renderCommonFooter(h, true)}
             </div>
         `;
     }
@@ -291,11 +286,11 @@ function renderTemplateForm2(data, includePb = false) {
 }
 
 // =========================================================================
-// TEMPLATE 3: MCTFFORM3 (1 รายการ = 4 บรรทัด ธาตุรอง 2 ชั้น, บังคับ 1 หน้า = 7 Record)
+// TEMPLATE 3: MCTFFORM3 (ลบเส้นคั่นระหว่าง MAX. กับ MIN.)
 // =========================================================================
 function renderTemplateForm3(data) {
     const h = data.header;
-    const RECORDS_PER_PAGE = 6; // ปรับจาก 8 เป็น 7 Record ต่อ 1 หน้า
+    const RECORDS_PER_PAGE = 7;
     const items = data.items || [];
     const totalPages = Math.max(1, Math.ceil(items.length / RECORDS_PER_PAGE));
 
@@ -306,7 +301,7 @@ function renderTemplateForm3(data) {
 
         let bodyHtml = pageItems.map(item => `
             <tbody class="item-group">
-                <tr>
+                <tr class="row-max-no-bottom">
                     <td rowspan="4">${item.rec_no}</td>
                     <td rowspan="4">${item.product_no}<br>${item.ref_coil_no}</td>
                     <td rowspan="4">${item.customer_part}<br>${item.po_no}</td>
@@ -328,7 +323,7 @@ function renderTemplateForm3(data) {
                     <td></td><td></td><td></td>
                     <td rowspan="2">${item.result.appearance}</td>
                 </tr>
-                <tr>
+                <tr class="row-min-no-top">
                     <td><b>MIN.</b></td>
                     <td>${fmt(item.chemical.min.AL, 4, true)}</td>
                     <td></td>
@@ -361,7 +356,6 @@ function renderTemplateForm3(data) {
             </tbody>
         `).join('');
 
-        // เติมพื้นที่ว่างสีขาวโล่ง (มีเฉพาะเส้นขอบซ้าย-ขวา) ให้ครบ 7 Record ทุกหน้า
         const emptyRecordsCount = RECORDS_PER_PAGE - pageItems.length;
         if (emptyRecordsCount > 0) {
             let blankSubRows = '';
@@ -399,9 +393,8 @@ function renderTemplateForm3(data) {
                         </tr>
                     </thead>
                     ${bodyHtml}
-                    ${renderTableCertFooter(22)}
+                    ${renderTableFullFooter(22, h, true)}
                 </table>
-                ${renderCommonFooter(h, true)}
             </div>
         `;
     }
@@ -410,7 +403,7 @@ function renderTemplateForm3(data) {
 }
 
 // =========================================================================
-// TEMPLATE 4: MCTFFORM4 & MCTFFORM4-1 (ASTM B209 - 1 หน้า = 25 บรรทัด)
+// TEMPLATE 4: MCTFFORM4 & MCTFFORM4-1 (ASTM B209 - กรอบตารางรวมส่วนลงนาม)
 // =========================================================================
 function renderTemplateForm4(data, useKSI = false, showOriginRow = false) {
     const h = data.header;
@@ -475,8 +468,7 @@ function renderTemplateForm4(data, useKSI = false, showOriginRow = false) {
         const emptyRowsCount = TARGET_VISUAL_ROWS - usedRows;
         if (emptyRowsCount > 0) {
             for (let e = 0; e < emptyRowsCount; e++) {
-                const isLastBlank = (e === emptyRowsCount - 1);
-                bodyHtml += `<tr class="blank-space-row ${isLastBlank ? 'last-blank-row' : ''}"><td colspan="27">&nbsp;</td></tr>`;
+                bodyHtml += `<tr class="blank-space-row"><td colspan="27">&nbsp;</td></tr>`;
             }
         }
 
@@ -532,35 +524,42 @@ function renderTemplateForm4(data, useKSI = false, showOriginRow = false) {
                         </tr>
                     </thead>
                     <tbody>${bodyHtml}</tbody>
+                    <tfoot>
+                        <tr class="table-cert-row-unified">
+                            <td colspan="27">
+                                WE HAVE CERTIFY THAT MATERIAL DESCRIBED HERE IN HAS BEEN MANUFACTURED AND TESTED WITH SATISFACTORY RESULTS IN ACCORDANCE WITH THE REQUIREMENT OF THE ABOVE MATERIAL SPECIFICATION
+                            </td>
+                        </tr>
+                        <tr class="table-sign-row-unified">
+                            <td colspan="27">
+                                <div class="cert-remarks" style="text-align: left; font-size: 9.5px; line-height: 1.4; margin-bottom: 10px;">
+                                    REMARK : THE TEST RESULT SHOW ABOVE ARE OBTAINED FROM TESTS PERFORMED BY THE MEYER THAILAND'S IN-HOUSE LABORATORY<br>
+                                    * THIS IS NOT ASTM B209
+                                </div>
+                                <table class="sign-table">
+                                    <tr>
+                                        <td class="sign-label">ISSUED BY :</td>
+                                        <td class="sign-line-cell"><div class="sign-underline"></div></td>
+                                        <td class="sign-label" style="padding-left: 10px;">DATE :</td>
+                                        <td class="sign-date-cell"><div class="sign-underline"></div></td>
+                                        <td class="sign-spacer"></td>
+                                        <td class="sign-label">APPROVED BY :</td>
+                                        <td class="sign-line-cell"><div class="sign-underline"></div></td>
+                                        <td class="sign-label" style="padding-left: 10px;">DATE :</td>
+                                        <td class="sign-date-cell"><div class="sign-underline"></div></td>
+                                    </tr>
+                                    <tr>
+                                        <td></td>
+                                        <td class="sign-role-text">WISAL NARONGRIT</td>
+                                        <td colspan="4"></td>
+                                        <td class="sign-role-text">KITTICHAI KRAICHIT</td>
+                                        <td colspan="2"></td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </tfoot>
                 </table>
-
-                <div class="cert-footer" style="margin-top: 8px;">
-                    <div class="cert-remarks" style="font-size: 9.5px; line-height: 1.45; margin-bottom: 12px;">
-                        WE HAVE CERTIFY THAT MATERIAL DESCRIBED HERE IN HAS BEEN MANUFACTURED AND TESTED WITH SATISFACTORY RESULTS IN ACCORDANCE WITH THE REQUIREMENT OF THE ABOVE MATERIAL SPECIFICATION<br>
-                        REMARK : THE TEST RESULT SHOW ABOVE ARE OBTAINED FROM TESTS PERFORMED BY THE MEYER THAILAND'S IN-HOUSE LABORATORY<br>
-                        * THIS IS NOT ASTM B209
-                    </div>
-                    <table class="sign-table">
-                        <tr>
-                            <td class="sign-label">ISSUED BY :</td>
-                            <td class="sign-line-cell"><div class="sign-underline"></div></td>
-                            <td class="sign-label" style="padding-left: 10px;">DATE :</td>
-                            <td class="sign-date-cell"><div class="sign-underline"></div></td>
-                            <td class="sign-spacer"></td>
-                            <td class="sign-label">APPROVED BY :</td>
-                            <td class="sign-line-cell"><div class="sign-underline"></div></td>
-                            <td class="sign-label" style="padding-left: 10px;">DATE :</td>
-                            <td class="sign-date-cell"><div class="sign-underline"></div></td>
-                        </tr>
-                        <tr>
-                            <td></td>
-                            <td class="sign-role-text">WISAL NARONGRIT</td>
-                            <td colspan="4"></td>
-                            <td class="sign-role-text">KITTICHAI KRAICHIT</td>
-                            <td colspan="2"></td>
-                        </tr>
-                    </table>
-                </div>
             </div>
         `;
     }
@@ -569,7 +568,7 @@ function renderTemplateForm4(data, useKSI = false, showOriginRow = false) {
 }
 
 // =========================================================================
-// TEMPLATE 4A: MCTFFORM4A & MCTFFORM4A-1 (3 แถว MAX/MIN/ACTUAL + Country Smelt, 1 หน้า = 7 Record)
+// TEMPLATE 4A: MCTFFORM4A & MCTFFORM4A-1 (กรอบตารางรวมช่องลงนาม + ลบเส้นคั่น MAX/MIN)
 // =========================================================================
 function renderTemplateForm4A(data, useKSI = false) {
     const h = data.header;
@@ -602,7 +601,7 @@ function renderTemplateForm4A(data, useKSI = false) {
 
             return `
             <tbody class="item-group">
-                <tr>
+                <tr class="row-max-no-bottom">
                     <td rowspan="3">${item.rec_no}</td>
                     <td rowspan="3">${item.product_no}<br>${item.ref_coil_no}</td>
                     <td rowspan="3">${item.customer_part}</td>
@@ -619,7 +618,7 @@ function renderTemplateForm4A(data, useKSI = false) {
                     <td>${fmt(item.mechanical.stnd_max_elong, 2, true)}</td>
                     <td>${item.result.appearance}</td>
                 </tr>
-                <tr>
+                <tr class="row-min-no-top">
                     <td>MIN.</td>
                     ${minCells}
                     <td>${minUts}</td>
@@ -707,38 +706,45 @@ function renderTemplateForm4A(data, useKSI = false) {
                         </tr>
                     </thead>
                     ${bodyHtml}
-                    ${renderTableCertFooter(totalCols)}
+                    <tfoot>
+                        <tr class="table-cert-row-unified">
+                            <td colspan="${totalCols}">
+                                WE HAVE CERTIFY THAT MATERIAL DESCRIBED HERE IN HAS BEEN MANUFACTURED AND TESTED WITH SATISFACTORY RESULTS IN ACCORDANCE WITH THE REQUIREMENT OF THE ABOVE MATERIAL SPECIFICATION
+                            </td>
+                        </tr>
+                        <tr class="table-sign-row-unified">
+                            <td colspan="${totalCols}">
+                                <table class="sign-table-3col">
+                                    <tr>
+                                        <td class="s3-label">ISSUED BY</td>
+                                        <td class="s3-line"><div class="sign-underline"></div></td>
+                                        <td class="s3-label" style="padding-left: 6px;">DATE :</td>
+                                        <td class="s3-date"><div class="sign-underline"></div></td>
+                                        <td class="s3-gap"></td>
+                                        <td class="s3-label">APPROVED BY</td>
+                                        <td class="s3-line"><div class="sign-underline"></div></td>
+                                        <td class="s3-label" style="padding-left: 6px;">DATE :</td>
+                                        <td class="s3-date"><div class="sign-underline"></div></td>
+                                        <td class="s3-gap"></td>
+                                        <td class="s3-label" style="line-height: 1.1; text-align: center;">AUTHORIZED<br>REPRESENTATIVE</td>
+                                        <td class="s3-line"><div class="sign-underline"></div></td>
+                                        <td class="s3-label" style="padding-left: 6px;">DATE :</td>
+                                        <td class="s3-date"><div class="sign-underline"></div></td>
+                                    </tr>
+                                    <tr>
+                                        <td></td>
+                                        <td class="sign-role-text">WISAL NARONGRIT<br>TECHNICAL ENGINEER (LABORATORY)</td>
+                                        <td colspan="4"></td>
+                                        <td class="sign-role-text">KITTICHAI KRAICHIT<br>LABORATORY MANAGER</td>
+                                        <td colspan="4"></td>
+                                        <td class="sign-role-text">Mr.OFMAN<br>PLANT DIRECTOR</td>
+                                        <td colspan="2"></td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+                    </tfoot>
                 </table>
-
-                <div class="cert-footer" style="margin-top: 10px;">
-                    <table class="sign-table-3col">
-                        <tr>
-                            <td class="s3-label">ISSUED BY</td>
-                            <td class="s3-line"><div class="sign-underline"></div></td>
-                            <td class="s3-label" style="padding-left: 6px;">DATE :</td>
-                            <td class="s3-date"><div class="sign-underline"></div></td>
-                            <td class="s3-gap"></td>
-                            <td class="s3-label">APPROVED BY</td>
-                            <td class="s3-line"><div class="sign-underline"></div></td>
-                            <td class="s3-label" style="padding-left: 6px;">DATE :</td>
-                            <td class="s3-date"><div class="sign-underline"></div></td>
-                            <td class="s3-gap"></td>
-                            <td class="s3-label" style="line-height: 1.1; text-align: center;">AUTHORIZED<br>REPRESENTATIVE</td>
-                            <td class="s3-line"><div class="sign-underline"></div></td>
-                            <td class="s3-label" style="padding-left: 6px;">DATE :</td>
-                            <td class="s3-date"><div class="sign-underline"></div></td>
-                        </tr>
-                        <tr>
-                            <td></td>
-                            <td class="sign-role-text">WISAL NARONGRIT<br>TECHNICAL ENGINEER (LABORATORY)</td>
-                            <td colspan="4"></td>
-                            <td class="sign-role-text">KITTICHAI KRAICHIT<br>LABORATORY MANAGER</td>
-                            <td colspan="4"></td>
-                            <td class="sign-role-text">Mr.OFMAN<br>PLANT DIRECTOR</td>
-                            <td colspan="2"></td>
-                        </tr>
-                    </table>
-                </div>
             </div>
         `;
     }

@@ -309,7 +309,7 @@ $group_func  = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], 
                             <div class="col-md-4 col-sm-6" style="margin-bottom: 10px;">
                                 <label class="form-label-modern">รูปแบบฟอร์ม (Template)</label>
                                 <select id="cmbTemplate" class="form-control-modern" onchange="toggleOptions()">
-                                    <option value="FORM1">MCTFFORM1 / PPMCFORM1 (1 แถวมาตรฐาน)</option>
+                                    <option value="FORM1">MCTFFORM1 (1 แถวมาตรฐาน)</option>
                                     <option value="FORM2" selected>MCTFFORM2 (3 แถว MAX/MIN/ACTUAL)</option>
                                     <option value="FORM21">MCTFFORM21 (3 แถว + ธาตุ Pb)</option>
                                     <option value="FORM3">MCTFFORM3 (4 แถว + ธาตุรอง 2 ชั้น)</option>
