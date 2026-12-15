@@ -225,7 +225,7 @@ try {
             $fobPrice = round((float)($row['INV2_FOBPRICE'] ?? 0), 5);
             $amt      = round($netWt * $price, 2);
 
-            // ดึง Origin Remark
+// ดึง Origin Remark (ยึด Logic strOriginRemark1 ตัวแรกที่ไม่ซ้ำตาม VB6)
             $stmtOrigin->execute([':code' => $code, ':item' => $row['INVOICE_ITEM']]);
             $origins = $stmtOrigin->fetchAll(PDO::FETCH_ASSOC);
             $originTexts = [];
@@ -236,6 +236,7 @@ try {
                 $oSec    = trim($o['SECONDARY_SMELT'] ?? '');
                 if ($oOrigin !== '' || $oMelt !== '' || $oPri !== '' || $oSec !== '') {
                     $originTexts[] = "Country of origin: {$oOrigin}  Country of most recent cast: {$oMelt}  Country of largest smelt: {$oPri}  Country of second largest smelt: {$oSec}";
+                    break; // เอาเฉพาะชุดแรกตาม Logic strOriginRemark1 ใน VB6
                 }
             }
 
@@ -249,9 +250,11 @@ try {
                 'po_item'           => trim($row['INV2_POITEM'] ?? ''),
                 'end_customer_name' => trim($row['INV2_ENDCUSTOMERNAME'] ?? ''),
                 'end_customer_po'   => $endCustPO,
+                'place_destination' => trim($row['INV2_PLACEDESTINATION'] ?? ''),
                 'customer_part_no'  => trim($row['INV2_CUSTOMERPARTNO'] ?? ''),
                 'package'           => (float)($row['INV2_PACKAGE'] ?? 0),
                 'uom'               => trim($row['INV2_UOM'] ?? ''),
+                'uom_weight'        => trim($row['IN2U_UOMWEIGHT'] ?? 'kg.'), // เพิ่มหน่วยน้ำหนัก (lbs. / kg.)
                 'gross_weight'      => $grossWt,
                 'net_weight'        => $netWt,
                 'net_piece'         => (float)($row['IN2U_NETPIECE'] ?? 0),

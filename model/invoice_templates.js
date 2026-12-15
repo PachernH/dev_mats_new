@@ -21,32 +21,81 @@ function renderInvoiceDocument(data, opts) {
     const isLocal       = (formCode === 'INVCFORM4' || (formCode === 'INVCFORM1' && h.location === 'L'));
     const showNotifyBox = (formCode === 'INVCFORM8');
     const showOrigin    = isCustoms && (formCode === 'INVCFORM2' || formCode === 'INVCFORM9');
-    const repeatMark    = (formCode === 'INVCFORM7' || formCode === 'INVCFORM9');
-    const hideFooterBox = (formCode === 'INVCFORM8' || (formCode === 'INVCFORM6' && isCustoms));
+    const hideFooterBox = (formCode === 'INVCFORM6' && isCustoms);
 
-    // กำหนดการแบ่งหน้า: INVCFORM5 บังคับ 12 แถวต่อหน้า
-    const isForm5Paged = (formCode === 'INVCFORM5');
-    const ITEMS_PER_PAGE = 12;
+    // หน่วยน้ำหนักจากรายการแรก (เช่น lbs. หรือ kg.)
+    const weightUnit = (items.length > 0 && items[0].uom_weight) ? items[0].uom_weight : 'kg.';
+
+    // กำหนดความกว้างคอลัมน์ (เปอร์เซ็นต์) ของแต่ละฟอร์ม
+    let colWidths = ['5%', '55%', '11%', '11%', '8%', '10%'];
+    if (formCode === 'INVCFORM4') {
+        colWidths = ['5%', '45%', '12%', '8%', '10%', '9%', '11%'];
+    } else if (formCode === 'INVCFORM5') {
+        colWidths = ['5%', '12%', '34%', '13%', '9%', '10%', '7%', '10%'];
+    } else if (formCode === 'INVCFORM6') {
+        colWidths = ['5%', '41%', '10%', '10%', '10%', '7%', '7%', '10%'];
+    } else if (formCode === 'INVCFORM7' || formCode === 'INVCFORM8') {
+        colWidths = ['5%', '7%', '16%', '34%', '10%', '10%', '8%', '10%'];
+    }
+    const colCount = colWidths.length;
+
+    const fillerCellsHtml = colWidths.map(w => `<td style="width:${w};">&nbsp;</td>`).join('');
+
+    // 3. กำหนดจำนวนบรรทัดต่อหน้าแยกอิสระสำหรับแต่ละ FORM
+    const PAGE_CONFIG = {
+        'INVCFORM1': { normalPage: 16, lastPageWithSummary: 10 },
+        'INVCFORM2': { normalPage: showOrigin ? 10 : 14, lastPageWithSummary: showOrigin ? 6 : 8 },
+        'INVCFORM3': { normalPage: 16, lastPageWithSummary: 10 },
+        'INVCFORM4': { normalPage: 16, lastPageWithSummary: 11 },
+        'INVCFORM5': { normalPage: 13, lastPageWithSummary: 8 },
+        'INVCFORM6': { normalPage: 16, lastPageWithSummary: 12 },
+        'INVCFORM7': { normalPage: 22, lastPageWithSummary: 14 },
+        'INVCFORM8': { normalPage: 16, lastPageWithSummary: 10 },
+        'INVCFORM9': { normalPage: showOrigin ? 5 : 6,  lastPageWithSummary: showOrigin ? 2 : 3 }
+    };
+
+    const cfg = PAGE_CONFIG[formCode] || { normalPage: 15, lastPageWithSummary: 9 };
+    const maxNormal = cfg.normalPage;
+    const maxLast   = hideFooterBox ? cfg.normalPage : cfg.lastPageWithSummary;
+
+    // 4. จัดแบ่งหน้าอัจฉริยะ (Smart Pagination)
     let pages = [];
-
-    if (isForm5Paged) {
-        if (items.length === 0) {
-            pages.push({ pageItems: [], startIndex: 0 });
-        } else {
-            for (let i = 0; i < items.length; i += ITEMS_PER_PAGE) {
+    if (items.length === 0) {
+        pages.push({ pageItems: [], startIndex: 0, showSummary: true });
+    } else {
+        let idx = 0;
+        while (idx < items.length) {
+            const remaining = items.length - idx;
+            if (remaining <= maxLast) {
                 pages.push({
-                    pageItems: items.slice(i, i + ITEMS_PER_PAGE),
-                    startIndex: i
+                    pageItems: items.slice(idx, idx + remaining),
+                    startIndex: idx,
+                    showSummary: true
                 });
+                idx += remaining;
+            } else {
+                const take = Math.min(remaining, maxNormal);
+                pages.push({
+                    pageItems: items.slice(idx, idx + take),
+                    startIndex: idx,
+                    showSummary: false
+                });
+                idx += take;
+
+                if (idx >= items.length && !hideFooterBox) {
+                    pages.push({
+                        pageItems: [],
+                        startIndex: idx,
+                        showSummary: true
+                    });
+                }
             }
         }
-    } else {
-        pages.push({ pageItems: items, startIndex: 0 });
     }
 
     const totalPages = pages.length;
 
-    // 3. สร้าง Header กล่องคู่ค้า & การขนส่ง
+    // 5. สร้าง Header กล่องคู่ค้า & การขนส่ง
     let partyAndLogisticHtml = '';
     if (showNotifyBox) {
         partyAndLogisticHtml = `
@@ -99,8 +148,10 @@ function renderInvoiceDocument(data, opts) {
             </tr>
         </table>`;
     } else {
-        const taxIdLeft  = (formCode === 'INVCFORM2') ? `<div class="inv-field-row"><span class="lbl-w">TAX ID.</span>: ${h.tax_id}</div>` : '';
-        const taxIdRight = (formCode !== 'INVCFORM2') ? `<div class="inv-field-row"><span class="lbl-w">TAX ID.</span>: ${h.tax_id} ${h.branch ? '- ' + h.branch : ''}</div>` : '';
+        const invTo = (formCode === 'INVCFORM9' && h.notify && h.notify.company) ? h.notify : h.consignee;
+        const taxIdLeft  = (formCode === 'INVCFORM2' || formCode === 'INVCFORM7' || formCode === 'INVCFORM9') ? `<div class="inv-field-row"><span class="lbl-w">TAX ID.</span>: ${h.tax_id}</div>` : '';
+        const taxIdRight = (formCode !== 'INVCFORM2' && formCode !== 'INVCFORM7' && formCode !== 'INVCFORM9') ? `<div class="inv-field-row"><span class="lbl-w">TAX ID.</span>: ${h.tax_id} ${h.branch ? '- ' + h.branch : ''}</div>` : '';
+
         partyAndLogisticHtml = `
         <table class="inv-box-table">
             <tr>
@@ -114,12 +165,12 @@ function renderInvoiceDocument(data, opts) {
                     ${taxIdLeft}
                 </td>
                 <td style="width:50%; vertical-align:top;">
-                    <div class="inv-field-row"><span class="lbl-w">INVOICE TO</span>: <b>${h.consignee.company}</b></div>
-                    <div class="inv-field-row"><span class="lbl-w">ADDRESS</span>: ${h.consignee.address1}</div>
-                    <div class="inv-field-row"><span class="lbl-w"></span>: ${h.consignee.address2}</div>
-                    <div class="inv-field-row"><span class="lbl-w"></span>: ${h.consignee.address3}</div>
-                    <div class="inv-field-row"><span class="lbl-w">TELEPHONE</span>: ${h.consignee.tel}</div>
-                    <div class="inv-field-row"><span class="lbl-w">FAX</span>: ${h.consignee.fax}</div>
+                    <div class="inv-field-row"><span class="lbl-w">INVOICE TO</span>: <b>${invTo.company}</b></div>
+                    <div class="inv-field-row"><span class="lbl-w">ADDRESS</span>: ${invTo.address1}</div>
+                    <div class="inv-field-row"><span class="lbl-w"></span>: ${invTo.address2}</div>
+                    <div class="inv-field-row"><span class="lbl-w"></span>: ${invTo.address3}</div>
+                    <div class="inv-field-row"><span class="lbl-w">TELEPHONE</span>: ${invTo.tel}</div>
+                    <div class="inv-field-row"><span class="lbl-w">FAX</span>: ${invTo.fax}</div>
                     ${taxIdRight}
                 </td>
             </tr>
@@ -147,7 +198,7 @@ function renderInvoiceDocument(data, opts) {
         </table>`;
     }
 
-    // 4. สร้างหัวตารางรายการสินค้า (Table Header)
+    // 6. สร้างหัวตารางรายการสินค้า (Table Header)
     let theadHtml = '';
     if (formCode === 'INVCFORM4') {
         theadHtml = `
@@ -161,16 +212,16 @@ function renderInvoiceDocument(data, opts) {
         </tr>
         <tr>
             <th style="width:8%;">Pcs.</th>
-            <th style="width:10%;">kg.</th>
+            <th style="width:10%;">${weightUnit}</th>
         </tr>`;
     } else if (formCode === 'INVCFORM5') {
         theadHtml = `
         <tr>
             <th style="width:5%;">NO.</th>
-            <th style="width:13%;">PRODUCT NO.</th>
-            <th style="width:32%;">DESCRIPTION</th>
+            <th style="width:12%;">PRODUCT NO.</th>
+            <th style="width:34%;">DESCRIPTION</th>
             <th style="width:13%;">CONTAINER NO.</th>
-            <th style="width:10%;">NO. OF<br>PACKAGE</th>
+            <th style="width:9%;">NO. OF<br>PACKAGE</th>
             <th style="width:10%;">QUANTITY</th>
             <th style="width:7%;">PRICE</th>
             <th style="width:10%;">AMOUNT</th>
@@ -181,8 +232,8 @@ function renderInvoiceDocument(data, opts) {
             <th style="width:5%;">NO.</th>
             <th style="width:41%;">DESCRIPTION</th>
             <th style="width:10%;">NO. OF<br>PACKAGE</th>
-            <th style="width:10%;">GROSS<br>WEIGHT<br>(kg.)</th>
-            <th style="width:10%;">NET<br>WEIGHT<br>(kg.)</th>
+            <th style="width:10%;">GROSS<br>WEIGHT<br>(${weightUnit})</th>
+            <th style="width:10%;">NET<br>WEIGHT<br>(${weightUnit})</th>
             <th style="width:7%;">CIF/CFR<br>PRICE<br>${s.currency}</th>
             <th style="width:7%;">FOB<br>PRICE<br>${s.currency}</th>
             <th style="width:10%;">AMOUNT<br>${s.currency}</th>
@@ -195,7 +246,7 @@ function renderInvoiceDocument(data, opts) {
             <th style="width:16%;">PO NO.<br>ITEM</th>
             <th style="width:34%;">DESCRIPTION</th>
             <th style="width:10%;">NO. OF<br>PACKAGE</th>
-            <th style="width:10%;">QUANTITY<br>(kg.)</th>
+            <th style="width:10%;">QUANTITY<br>(${weightUnit})</th>
             <th style="width:8%;">PRICE</th>
             <th style="width:10%;">AMOUNT</th>
         </tr>`;
@@ -205,7 +256,7 @@ function renderInvoiceDocument(data, opts) {
             <th style="width:5%;">NO.</th>
             <th style="width:55%;">DESCRIPTION</th>
             <th style="width:11%;">NO. OF<br>PACKAGE</th>
-            <th style="width:11%;">QUANTITY<br>(kg.)</th>
+            <th style="width:11%;">QUANTITY<br>(${weightUnit})</th>
             <th style="width:8%;">PRICE</th>
             <th style="width:10%;">AMOUNT</th>
         </tr>`;
@@ -220,9 +271,11 @@ function renderInvoiceDocument(data, opts) {
         totalGrossWt += it.gross_weight;
     });
 
+    const tableTotalAmt = isLocal ? s.subtotal_amount : s.grand_total;
+
     // กล่องสรุปยอดด้านล่าง (Summary Block)
     let summaryBlockHtml = '';
-    if (!hideFooterBox && formCode !== 'INVCFORM9') {
+    if (!hideFooterBox) {
         if (isLocal) {
             summaryBlockHtml = `
             <table class="inv-summary-table">
@@ -252,8 +305,8 @@ function renderInvoiceDocument(data, opts) {
             <table class="inv-summary-table">
                 <tr><td style="width:82%;">TRANSPORTATION CHARGE ${cfrText}</td><td style="width:6%;">${s.currency}</td><td class="tr" style="width:12%;">${fmtNum(s.transportation)}</td></tr>
                 <tr><td>DISCOUNT</td><td>${s.currency}</td><td class="tr">${fmtNum(s.discount)}</td></tr>
-                <tr class="top-line"><td>SUBTOTAL AMOUNT</td><td>${s.currency}</td><td class="tr">${fmtNumZero(s.subtotal_amount)}</td></tr>
-                <tr><td>SUBTOTAL AMOUNT &nbsp;&nbsp; ${h.fob_value || 'FOB ' + h.port_loading}</td><td>${s.currency}</td><td class="tr">${fmtNum(s.fob_subtotal)}</td></tr>
+                <tr class="top-line"><td>SUBTOTAL AMOUNT</td><td>${s.currency}</td><td class="tr">${fmtNumZero(s.grand_total)}</td></tr>
+                <tr><td>SUBTOTAL AMOUNT &nbsp;&nbsp; ${h.fob_value || 'FOB ' + h.port_loading}</td><td>${s.currency}</td><td class="tr">${fmtNumZero(s.subtotal_amount)}</td></tr>
                 <tr><td>FREIGHT CHARGE</td><td>${s.currency}</td><td class="tr">${fmtNum(s.oversea_freight)}</td></tr>
                 <tr><td>INSURANCE PREMIUM</td><td>${s.currency}</td><td class="tr">${insVal}</td></tr>
                 ${soncapRow}
@@ -267,23 +320,30 @@ function renderInvoiceDocument(data, opts) {
         ? 'COUNTRY OF ORIGIN, ACQUISITION AND SHIPMENT : THAILAND'
         : 'COUNTRY OF ORIGIN THAILAND';
 
-    const remarkSection = (!hideFooterBox && formCode !== 'INVCFORM9') ? `
+    const remarkSection = (!hideFooterBox) ? `
         <div class="inv-remark-box">
             <div>REMARK &nbsp;:</div>
             ${h.remarks.map(r => `<div style="padding-left:55px;">${r}</div>`).join('')}
         </div>` : '';
 
-    // 5. วนลูปสร้างแต่ละหน้า
+    // 7. วนลูปสร้างแต่ละหน้า
     let allPagesHtml = '';
-    pages.forEach((pageObj, pIdx) => {
-        const isLastPage = (pIdx === totalPages - 1);
-        const pageNoStr  = `Page ${pIdx + 1} of ${totalPages}`;
-        let tbodyHtml    = '';
+    let lastEndCustomerPO = null;
 
-        // Shipping Mark บนหัวตาราง
-        if (['INVCFORM2', 'INVCFORM5', 'INVCFORM6', 'INVCFORM8'].includes(formCode) && h.shipping_marks.length > 0) {
-            const markLines = h.shipping_marks.map(m => `<div style="padding-left:80px; font-weight:bold;">${m}</div>`).join('');
-            tbodyHtml += `<tr><td colspan="8" style="border-bottom:1px solid #000; padding:3px 4px;">SHIPPING MARK :${markLines}</td></tr>`;
+    pages.forEach((pageObj, pIdx) => {
+        const isLastPage  = (pIdx === totalPages - 1);
+        const showSummary = pageObj.showSummary;
+        const pageNoStr   = `Page ${pIdx + 1} of ${totalPages}`;
+        let tbodyHtml     = '';
+
+        // Shipping Mark บนหัวตาราง (สำหรับ Form 2, 5, 6, 7, 8)
+        if (['INVCFORM2', 'INVCFORM5', 'INVCFORM6', 'INVCFORM7', 'INVCFORM8'].includes(formCode) && h.shipping_marks.length > 0) {
+            if (formCode === 'INVCFORM7' || formCode === 'INVCFORM8') {
+                tbodyHtml += `<tr><td colspan="${colCount}" style="padding:3px 4px;">SHIPPING MARK : ${h.shipping_marks.join(' ')}</td></tr>`;
+            } else {
+                const markLines = h.shipping_marks.map(m => `<div style="padding-left:80px; font-weight:bold;">${m}</div>`).join('');
+                tbodyHtml += `<tr><td colspan="${colCount}" style="border-bottom:1px solid #000; padding:3px 4px;">SHIPPING MARK :${markLines}</td></tr>`;
+            }
         }
 
         // วาดรายการสินค้าของหน้านั้นๆ
@@ -291,12 +351,23 @@ function renderInvoiceDocument(data, opts) {
             const globalIdx = pageObj.startIndex + idx;
             const rowNo = String(globalIdx + 1).padStart(3, '0');
 
-            if (repeatMark) {
-                const subMark = (formCode === 'INVCFORM7' || formCode === 'INVCFORM9')
-                    ? `<div style="padding-left:80px; font-weight:bold;">${it.customer_part_no || ''}<br>${h.place_destination || ''}</div>`
-                    : '';
-                const topBorder = (idx === 0) ? '' : 'border-top:1px solid #000;';
-                tbodyHtml += `<tr><td colspan="8" style="${topBorder} border-bottom:1px solid #000; padding:3px 4px;">SHIPPING MARK :${subMark}</td></tr>`;
+            // เงื่อนไขแสดง Shipping Mark รายกลุ่มเฉพาะ INVCFORM9
+            if (formCode === 'INVCFORM9') {
+                const groupKey = it.end_customer_po || it.customer_part_no || String(globalIdx);
+                if (lastEndCustomerPO !== groupKey) {
+                    lastEndCustomerPO = groupKey;
+                    const rawPO   = (it.end_customer_po || '').trim();
+                    const rawSkid = (it.skid_no || '').trim();
+                    const poText   = rawPO ? (/^PO/i.test(rawPO) ? rawPO : `PO.NO.${rawPO}`) : '';
+                    const skidText = rawSkid ? (/^NO/i.test(rawSkid) ? rawSkid : `NO. ${rawSkid}`) : '';
+
+                    const line1 = it.end_customer_name ? `<div>${it.end_customer_name}</div>` : '';
+                    const line2 = poText ? `<div>${poText}</div>` : '';
+                    const line3 = (it.place_destination || h.place_destination) ? `<div>${it.place_destination || h.place_destination}</div>` : '';
+                    const line4 = skidText ? `<div>${skidText}</div>` : '';
+                    const topBorder = (idx === 0) ? '' : 'border-top:1px solid #000;';
+                    tbodyHtml += `<tr><td colspan="${colCount}" style="${topBorder} border-bottom:1px solid #000; padding:2px 4px;">SHIPPING MARK :<div style="padding-left:85px; font-weight:bold; line-height:1.15;">${line1}${line2}${line3}${line4}</div></td></tr>`;
+                }
             }
 
             const priceDec = (formCode === 'INVCFORM1' || formCode === 'INVCFORM3' || formCode === 'INVCFORM4' || formCode === 'INVCFORM6') ? 3 : 4;
@@ -320,7 +391,7 @@ function renderInvoiceDocument(data, opts) {
                 <tr class="f5-row">
                     <td class="tc">${rowNo}</td>
                     <td class="tc">${it.product_no}</td>
-                    <td><b>${it.description}</b>${poLine ? ' (' + poLine + ')' : ''}</td>
+                    <td style="font-size:9.5px; line-height:1.2;"><b>${it.description}</b>${poLine ? '<br>' + poLine : ''}</td>
                     <td class="tc">${it.container_no}</td>
                     <td class="tc">${fmtNum(it.package, 0)} ${it.uom}</td>
                     <td class="tr">${fmtNumZero(it.net_weight, 2)}</td>
@@ -341,60 +412,45 @@ function renderInvoiceDocument(data, opts) {
                     <td class="tr">${showAmt}</td>
                 </tr>`;
             } else if (formCode === 'INVCFORM7' || formCode === 'INVCFORM8') {
+                const f7TopBorder = (idx === 0) ? 'border-top:1px solid #000;' : '';
+                const f7BottomBorder = 'border-bottom:1px solid #000;';
                 tbodyHtml += `
                 <tr>
-                    <td class="tc">${rowNo}</td>
-                    <td class="tc">${it.skid_no}</td>
-                    <td class="tc">${it.po_no}${it.po_item ? ' / ' + it.po_item : ''}</td>
-                    <td><b>${it.description}</b></td>
-                    <td class="tc">${fmtNum(it.package, 0)} ${it.uom}</td>
-                    <td class="tr">${fmtNumZero(it.net_weight, 2)}</td>
-                    <td class="tr">${fmtNumZero(it.invoice_price, 4)}</td>
-                    <td class="tr">${fmtNumZero(it.amount, 2)}</td>
+                    <td class="tc" style="${f7TopBorder} ${f7BottomBorder}">${rowNo}</td>
+                    <td class="tc" style="${f7TopBorder} ${f7BottomBorder}">${it.skid_no}</td>
+                    <td class="tc" style="${f7TopBorder} ${f7BottomBorder}">${it.po_no}${it.po_item ? ' / ' + it.po_item : ''}</td>
+                    <td style="${f7TopBorder} ${f7BottomBorder}"><b>${it.description}</b></td>
+                    <td class="tc" style="${f7TopBorder} ${f7BottomBorder}">${fmtNum(it.package, 0)} ${it.uom}</td>
+                    <td class="tr" style="${f7TopBorder} ${f7BottomBorder}">${fmtNumZero(it.net_weight, 2)}</td>
+                    <td class="tr" style="${f7TopBorder} ${f7BottomBorder}">${fmtNumZero(it.invoice_price, 4)}</td>
+                    <td class="tr" style="${f7TopBorder} ${f7BottomBorder}">${fmtNumZero(it.amount, 2)}</td>
                 </tr>`;
             } else {
+                const hasRowLine = (formCode === 'INVCFORM2' || formCode === 'INVCFORM9');
+                const itemBottomBorder = hasRowLine ? 'border-bottom:1px solid #000;' : '';
+                const cellPad = hasRowLine ? 'padding:2px 5px;' : '';
                 tbodyHtml += `
                 <tr>
-                    <td class="tc">${rowNo}</td>
-                    <td><b>${it.description}</b>${skidText}<br>${poLine} <span style="float:right;">${partLine}</span></td>
-                    <td class="tc">${fmtNum(it.package, 0)} ${it.uom}</td>
-                    <td class="tr">${fmtNumZero(it.net_weight, 2)}</td>
-                    <td class="tr">${fmtNumZero(it.invoice_price, priceDec)}</td>
-                    <td class="tr">${fmtNumZero(it.amount, 2)}</td>
+                    <td class="tc" style="${itemBottomBorder} ${cellPad}">${rowNo}</td>
+                    <td style="${itemBottomBorder} ${cellPad}"><b>${it.description}</b>${skidText}<br>${poLine} <span style="float:right;">${partLine}</span></td>
+                    <td class="tc" style="${itemBottomBorder} ${cellPad}">${fmtNum(it.package, 0)} ${it.uom}</td>
+                    <td class="tr" style="${itemBottomBorder} ${cellPad}">${fmtNumZero(it.net_weight, 2)}</td>
+                    <td class="tr" style="${itemBottomBorder} ${cellPad}">${fmtNumZero(it.invoice_price, priceDec)}</td>
+                    <td class="tr" style="${itemBottomBorder} ${cellPad}">${fmtNumZero(it.amount, 2)}</td>
                 </tr>`;
             }
 
             if (showOrigin && it.origin_remarks && it.origin_remarks.length > 0) {
                 it.origin_remarks.forEach(txt => {
-                    tbodyHtml += `<tr><td colspan="8" style="font-size:9px; padding:2px 6px; border-top:1px solid #000;">${txt}</td></tr>`;
+                    const origBottomBorder = (formCode === 'INVCFORM2' || formCode === 'INVCFORM9') ? 'border-bottom:1px solid #000;' : '';
+                    tbodyHtml += `<tr><td colspan="${colCount}" style="font-size:8.2px; padding:1.5px 5px; white-space:normal; line-height:1.15; ${origBottomBorder}">${txt}</td></tr>`;
                 });
             }
         });
 
-        // เติมแถวว่างสำหรับ INVCFORM5:
-        // - หน้าปกติ (!isLastPage) เติมให้ครบ 12 แถว
-        // - หน้าสุดท้าย (isLastPage) เติมให้ครบแค่ 5 แถว เพื่อเหลือพื้นที่พอดีสำหรับ TOTAL + Summary + REMARK + CERTIFICATION ในหน้าเดียว
-        if (isForm5Paged) {
-            const targetRows = isLastPage ? 5 : ITEMS_PER_PAGE;
-            const emptyRowsCount = Math.max(0, targetRows - pageObj.pageItems.length);
-            for (let e = 0; e < emptyRowsCount; e++) {
-                tbodyHtml += `
-                <tr class="f5-empty-row">
-                    <td>&nbsp;</td>
-                    <td>&nbsp;</td>
-                    <td>&nbsp;</td>
-                    <td>&nbsp;</td>
-                    <td>&nbsp;</td>
-                    <td>&nbsp;</td>
-                    <td>&nbsp;</td>
-                    <td>&nbsp;</td>
-                </tr>`;
-            }
-        }
-
-        // แถว TOTAL (แสดงเฉพาะหน้าสุดท้าย)
+        // แถว TOTAL (แสดงเฉพาะหน้าที่เป็น showSummary)
         let totalRowHtml = '';
-        if (isLastPage && !hideFooterBox) {
+        if (showSummary && !hideFooterBox) {
             if (formCode === 'INVCFORM4') {
                 totalRowHtml = `
                 <tr class="bold-row">
@@ -403,7 +459,7 @@ function renderInvoiceDocument(data, opts) {
                     <td class="tr">${fmtNumZero(totalPcs, 0)}</td>
                     <td class="tr">${fmtNumZero(totalNetWt, 2)}</td>
                     <td class="tc">-</td>
-                    <td class="tr">${fmtNumZero(s.total_amount, 2)}</td>
+                    <td class="tr">${fmtNumZero(tableTotalAmt, 2)}</td>
                 </tr>`;
             } else if (formCode === 'INVCFORM6') {
                 totalRowHtml = `
@@ -414,91 +470,139 @@ function renderInvoiceDocument(data, opts) {
                     <td class="tr">${fmtNumZero(totalNetWt, 2)}</td>
                     <td class="tc">-</td>
                     <td class="tc">-</td>
-                    <td class="tr">${fmtNumZero(s.total_amount, 2)}</td>
+                    <td class="tr">${fmtNumZero(tableTotalAmt, 2)}</td>
                 </tr>`;
-            } else if (formCode === 'INVCFORM7' || formCode === 'INVCFORM5') {
+            } else if (formCode === 'INVCFORM7' || formCode === 'INVCFORM8' || formCode === 'INVCFORM5') {
                 totalRowHtml = `
                 <tr class="bold-row">
                     <td colspan="4">TOTAL</td>
                     <td class="tc">${fmtNumZero(totalPkg, 0)}</td>
                     <td class="tr">${fmtNumZero(totalNetWt, 2)}</td>
                     <td class="tc">-</td>
-                    <td class="tr">${fmtNumZero(s.total_amount, 2)}</td>
+                    <td class="tr">${fmtNumZero(tableTotalAmt, 2)}</td>
                 </tr>`;
-            } else if (formCode !== 'INVCFORM9') {
+            } else {
                 totalRowHtml = `
                 <tr class="bold-row">
                     <td colspan="2">TOTAL</td>
                     <td class="tc">${fmtNumZero(totalPkg, 0)}</td>
                     <td class="tr">${fmtNumZero(totalNetWt, 2)}</td>
                     <td class="tc">-</td>
-                    <td class="tr">${fmtNumZero(s.total_amount, 2)}</td>
+                    <td class="tr">${fmtNumZero(tableTotalAmt, 2)}</td>
                 </tr>`;
             }
         }
 
-        const needCertTopLine = (formCode === 'INVCFORM8' || formCode === 'INVCFORM9' || (isForm5Paged && !isLastPage));
-        const certTopBorderClass = needCertTopLine ? 'inv-cert-top-line' : '';
-        const pageBreakClass = (!isLastPage) ? 'inv-page-break' : '';
+        const expandItemsTable = (!showSummary || hideFooterBox);
+        const pageBreakClass   = (!isLastPage) ? 'inv-page-break' : '';
+
+        const verticalFillerTable = expandItemsTable ? `
+            <table class="inv-filler-table">
+                <tr>${fillerCellsHtml}</tr>
+            </table>` : '';
 
         allPagesHtml += `
         <div class="inv-doc ${pageBreakClass}">
-            <div class="inv-title-block">
-                <div class="inv-title-en">${docTitle}</div>
-                <div class="inv-title-th">ใบแจ้งหนี้ / ใบกำกับภาษี</div>
-            </div>
-
-            <div class="inv-meta-wrap">
-                <table class="inv-meta-table">
-                    <tr><td style="width:110px;"><b>INVOICE NO.</b></td><td>: <b>${h.invoice_no}</b></td></tr>
-                    <tr><td>INVOICE DATE</td><td>: ${h.invoice_date}</td></tr>
-                    <tr><td>PAGE NO.</td><td>: ${pageNoStr}</td></tr>
-                    <tr><td>MATERIAL IN</td><td>: ${h.material_in}</td></tr>
-                </table>
-            </div>
-
-            ${partyAndLogisticHtml}
-
-            <table class="inv-items-table">
-                <thead>${theadHtml}</thead>
-                <tbody>
-                    ${tbodyHtml}
-                    ${totalRowHtml}
-                </tbody>
-            </table>
-
-            ${isLastPage ? summaryBlockHtml : ''}
-            ${isLastPage ? remarkSection : ''}
-
-            <div class="inv-cert-box ${certTopBorderClass}">
-                <div class="inv-cert-inner">CERTIFICATION</div>
-                <div class="inv-sig-grid">
-                    <div class="inv-sig-col">
-                        <div>DELIVERED BY ...........................................</div>
-                        <div style="margin-top:8px;">DATE ......................................</div>
-                    </div>
-                    <div class="inv-sig-col">
-                        <div>RECEIVED BY ............................................</div>
-                        <div style="margin-top:8px;">DATE ......................................</div>
-                    </div>
-                    <div class="inv-sig-col">
-                        <div>AUTHORIZED SIGNATURE ....................................</div>
-                        <div style="margin-top:8px;">DATE ......................................</div>
-                    </div>
+            <div class="inv-top-section">
+                <div class="inv-title-block">
+                    <div class="inv-title-en">${docTitle}</div>
+                    <div class="inv-title-th">ใบแจ้งหนี้ / ใบกำกับภาษี</div>
                 </div>
-                <div class="inv-bottom-origin">${originFooterText}</div>
-                <div class="inv-bottom-cert">WE HEREBY CERTIFY THAT THIS INVOICE IS TRUE AND CORRECT AND IS THE ONLY ONE ISSUED FOR MERCHANDISE LISTED ABOVE</div>
+
+                <div class="inv-meta-wrap">
+                    <table class="inv-meta-table">
+                        <tr><td style="width:110px;"><b>INVOICE NO.</b></td><td>: <b>${h.invoice_no}</b></td></tr>
+                        <tr><td>INVOICE DATE</td><td>: ${h.invoice_date}</td></tr>
+                        <tr><td>PAGE NO.</td><td>: ${pageNoStr}</td></tr>
+                        <tr><td>MATERIAL IN</td><td>: ${h.material_in}</td></tr>
+                    </table>
+                </div>
+
+                ${partyAndLogisticHtml}
+            </div>
+
+            <div class="${expandItemsTable ? 'inv-middle-expand' : 'inv-middle-compact'}">
+                <table class="inv-items-table">
+                    <thead>${theadHtml}</thead>
+                    <tbody>
+                        ${tbodyHtml}
+                        ${totalRowHtml}
+                    </tbody>
+                </table>
+                ${verticalFillerTable}
+            </div>
+
+            ${(showSummary && !hideFooterBox) ? `
+            <div class="inv-summary-remark-wrap">
+                ${summaryBlockHtml}
+                ${remarkSection}
+            </div>` : ''}
+
+            <div class="inv-bottom-section">
+                <div class="inv-cert-box">
+                    <div class="inv-cert-inner">CERTIFICATION</div>
+                    <div class="inv-sig-grid">
+                        <div class="inv-sig-col">
+                            <div>DELIVERED BY ...........................................</div>
+                            <div style="margin-top:8px;">DATE ......................................</div>
+                        </div>
+                        <div class="inv-sig-col">
+                            <div>RECEIVED BY ............................................</div>
+                            <div style="margin-top:8px;">DATE ......................................</div>
+                        </div>
+                        <div class="inv-sig-col">
+                            <div>AUTHORIZED SIGNATURE ....................................</div>
+                            <div style="margin-top:8px;">DATE ......................................</div>
+                        </div>
+                    </div>
+                    <div class="inv-bottom-origin">${originFooterText}</div>
+                    <div class="inv-bottom-cert">WE HEREBY CERTIFY THAT THIS INVOICE IS TRUE AND CORRECT AND IS THE ONLY ONE ISSUED FOR MERCHANDISE LISTED ABOVE</div>
+                </div>
             </div>
         </div>`;
     });
 
     return `
     <style>
-        .inv-doc { font-family: 'Tahoma', 'Arial', sans-serif; font-size: 10.5px; color: #000; line-height: 1.32; }
-        .inv-page-break { page-break-after: always; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 2px dashed #cbd5e1; }
-        @media print {
-            .inv-page-break { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+        .inv-doc { 
+            font-family: 'Tahoma', 'Arial', sans-serif; 
+            font-size: 10.5px; 
+            color: #000; 
+            line-height: 1.28; 
+            width: 100%; 
+            min-height: 274mm;
+            display: flex;
+            flex-direction: column;
+            padding-right: 2px; 
+            box-sizing: border-box; 
         }
+        .inv-page-break { 
+            page-break-after: always; 
+            break-after: page; 
+            margin-bottom: 30px; 
+            padding-bottom: 10px; 
+            border-bottom: 2px dashed #cbd5e1; 
+        }
+        @media print {
+            .inv-doc { 
+                height: 274mm; 
+                min-height: 274mm;
+                max-height: 274mm;
+                overflow: hidden;
+            }
+            .inv-page-break { 
+                margin-bottom: 0; 
+                padding-bottom: 0; 
+                border-bottom: none; 
+            }
+        }
+        
+        .inv-top-section { flex: 0 0 auto; }
+        .inv-middle-expand { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+        .inv-middle-compact { flex: 0 0 auto; }
+        .inv-summary-remark-wrap { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+        .inv-bottom-section { flex: 0 0 auto; }
+
         .inv-title-block { text-align: center; margin-bottom: 4px; }
         .inv-title-en { font-size: 18px; font-weight: bold; letter-spacing: 0.5px; }
         .inv-title-th { font-size: 13px; font-weight: bold; }
@@ -506,28 +610,30 @@ function renderInvoiceDocument(data, opts) {
         .inv-meta-table { width: 260px; font-size: 10.5px; }
         .inv-meta-table td { padding: 1px 2px; }
         
-        .inv-box-table { width: 100%; border-collapse: collapse; margin-bottom: 0; }
-        .inv-box-table td { border: 1px solid #000; padding: 3px 6px; }
+        .inv-box-table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-bottom: 0; }
+        .inv-box-table td { border: 1px solid #000; padding: 3px 6px; word-wrap: break-word; }
         .inv-field-row { margin-bottom: 1.5px; }
         .lbl-w  { display: inline-block; width: 95px; }
         .lbl-w2 { display: inline-block; width: 130px; }
         
-        .inv-items-table { width: 100%; border-collapse: collapse; margin-top: 0; }
+        .inv-items-table { flex: 0 0 auto; width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 0; }
         .inv-items-table th { border: 1px solid #000; padding: 3px 4px; text-align: center; font-weight: bold; background: #fff; }
-        .inv-items-table td { border-left: 1px solid #000; border-right: 1px solid #000; padding: 3px 5px; vertical-align: top; }
-        .inv-items-table tr.f5-row td { padding: 2.5px 5px; }
-        .inv-items-table tr.f5-empty-row td { height: 18px; padding: 1px 5px; }
+        .inv-items-table td { border-left: 1px solid #000; border-right: 1px solid #000; padding: 2.5px 5px; vertical-align: top; word-wrap: break-word; }
+        .inv-items-table tr.f5-row td { padding: 2px 4px; }
         .inv-items-table tr.bold-row td { border-top: 1px solid #000; border-bottom: 1px solid #000; font-weight: bold; }
+
+        .inv-filler-table { flex: 1 1 auto; width: 100%; height: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 0; border-bottom: 1px solid #000; }
+        .inv-filler-table td { border-left: 1px solid #000; border-right: 1px solid #000; padding: 0; }
         
-        .inv-summary-table { width: 100%; border-collapse: collapse; border-left: 1px solid #000; border-right: 1px solid #000; border-bottom: 1px solid #000; }
+        .inv-summary-table { flex: 0 0 auto; width: 100%; table-layout: fixed; border-collapse: collapse; border-left: 1px solid #000; border-right: 1px solid #000; border-bottom: 1px solid #000; border-top: 1px solid #000; }
         .inv-summary-table td { padding: 1.5px 6px; }
         .inv-summary-table tr.top-line td { border-top: 1px solid #000; border-bottom: 1px solid #000; }
         .inv-summary-table tr.bold-row td { font-weight: bold; }
         .double-underline { border-bottom: 3px double #000; }
-        .inv-remark-box { border: 1px solid #000; border-top: none; min-height: 45px; padding: 4px 6px; }
         
-        .inv-cert-box { border: 1px solid #000; border-top: none; padding: 4px 0 3px 0; page-break-inside: avoid; }
-        .inv-cert-top-line { border-top: 1px solid #000 !important; }
+        .inv-remark-box { flex: 1 1 auto; width: 100%; box-sizing: border-box; border: 1px solid #000; border-top: none; min-height: 40px; padding: 4px 6px; }
+        
+        .inv-cert-box { width: 100%; box-sizing: border-box; border: 1px solid #000; border-top: none; padding: 4px 0 3px 0; page-break-inside: avoid; }
         .inv-cert-inner { padding: 0 6px; }
         .inv-sig-grid { display: flex; justify-content: space-between; margin-top: 20px; text-align: center; padding: 0 6px; }
         .inv-sig-col { width: 31%; }
