@@ -286,7 +286,7 @@ function renderTemplateForm2(data, includePb = false) {
 }
 
 // =========================================================================
-// TEMPLATE 3: MCTFFORM3 (ลบเส้นคั่นระหว่าง MAX. กับ MIN.)
+// TEMPLATE 3: MCTFFORM3 (1 รายการ = 4 บรรทัด ธาตุรอง 2 ชั้น, บังคับ 1 หน้า = 7 Record)
 // =========================================================================
 function renderTemplateForm3(data) {
     const h = data.header;
@@ -403,14 +403,14 @@ function renderTemplateForm3(data) {
 }
 
 // =========================================================================
-// TEMPLATE 4: MCTFFORM4 & MCTFFORM4-1 (ASTM B209 - กรอบตารางรวมส่วนลงนาม)
+// TEMPLATE 4: MCTFFORM4 / 4-1 / 4-1 (ASTM B209 + Country Smelt - KSI)
 // =========================================================================
 function renderTemplateForm4(data, useKSI = false, showOriginRow = false) {
     const h = data.header;
     const unitLabel = useKSI ? '(KSI)' : '(MPa)';
     const dimUom = data.items[0]?.dimension.uom || 'inch';
     
-    const RECORDS_PER_PAGE = showOriginRow ? 12 : 25;
+    const RECORDS_PER_PAGE = showOriginRow ? 9 : 25;
     const TARGET_VISUAL_ROWS = 25;
 
     const items = data.items || [];
@@ -423,52 +423,86 @@ function renderTemplateForm4(data, useKSI = false, showOriginRow = false) {
         let usedRows = 0;
 
         let bodyHtml = pageItems.map(item => {
-            const utsVal = useKSI ? fmt(item.mechanical.uts_ksi, 2) : fmt(item.mechanical.uts_mpa, 2);
-            const ysVal  = useKSI ? fmt(item.mechanical.ys_ksi, 2)  : fmt(item.mechanical.ys_mpa, 2);
-            usedRows++;
+            const uts1 = useKSI ? fmt(item.mechanical.uts_ksi, 2)  : fmt(item.mechanical.uts_mpa, 2);
+            const ys1  = useKSI ? fmt(item.mechanical.ys_ksi, 2)   : fmt(item.mechanical.ys_mpa, 2);
+            const el1  = fmt(item.mechanical.elong, 2);
+
+            const uts2 = useKSI ? fmt(item.mechanical.uts2_ksi, 2) : fmt(item.mechanical.uts2_mpa, 2);
+            const ys2  = useKSI ? fmt(item.mechanical.ys2_ksi, 2)  : fmt(item.mechanical.ys2_mpa, 2);
+            const el2  = fmt(item.mechanical.elong2, 2);
+
+            const hasAstm = (item.astm && item.astm.location1 && item.astm.location1.trim() !== '');
+            const displayRecNo = (showOriginRow && !hasAstm) ? `*${item.rec_no}` : item.rec_no;
+
+            const hasBackEnd = showOriginRow && hasAstm && (parseFloat(item.mechanical.uts2_ksi || 0) > 0);
+            const span = hasBackEnd ? 2 : 1;
 
             let html = `
-                <tr>
-                    <td>${item.rec_no}</td>
-                    <td>${item.product_no}</td>
-                    <td>${item.ref_coil_no}</td>
-                    <td>${item.customer_part}</td>
-                    <td>${item.batch_no}</td>
-                    <td>${item.po_no}</td>
-                    <td>${item.alloy}-${item.temper}</td>
-                    <td>${fmt(item.dimension.thickness, 3)}</td>
-                    <td>${fmt(item.dimension.width, 2)}</td>
-                    <td>${fmt(item.dimension.length, 2)}</td>
-                    <td>${fmt(item.chemical.actual.FE, 2)}</td>
-                    <td>${fmt(item.chemical.actual.SI, 2)}</td>
-                    <td>${fmt(item.chemical.actual.MN, 2)}</td>
-                    <td>${fmt(item.chemical.actual.MG, 2)}</td>
-                    <td>${fmt(item.chemical.actual.ZN, 2)}</td>
-                    <td>${fmt(item.chemical.actual.CR, 2)}</td>
-                    <td>${fmt(item.chemical.actual.CU, 2)}</td>
-                    <td>${fmt(item.chemical.actual.TI, 2)}</td>
-                    <td>&lt;0.05</td>
-                    <td>&lt;0.15</td>
-                    <td>${fmt(item.chemical.actual.AL, 2)}</td>
-                    <td>${item.astm.location1}</td>
-                    <td>${utsVal}</td>
-                    <td>${ysVal}</td>
-                    <td>${fmt(item.mechanical.elong, 2)}</td>
-                    <td>${item.astm.bend}</td>
-                    <td>${fmt(item.astm.i_unit, 2, true)}</td>
+                <tr class="${hasBackEnd ? 'row-max-no-bottom' : ''}">
+                    <td rowspan="${span}">${displayRecNo}</td>
+                    <td rowspan="${span}">${item.product_no}</td>
+                    <td rowspan="${span}">${item.ref_coil_no}</td>
+                    <td rowspan="${span}">${item.customer_part}</td>
+                    <td rowspan="${span}">${item.batch_no}</td>
+                    <td rowspan="${span}">${item.po_no}</td>
+                    <td rowspan="${span}">${item.alloy}-${item.temper}</td>
+                    <td rowspan="${span}">${fmt(item.dimension.thickness, 3)}</td>
+                    <td rowspan="${span}">${fmt(item.dimension.width, 2)}</td>
+                    <td rowspan="${span}">${fmt(item.dimension.length, 2)}</td>
+                    <td rowspan="${span}">${fmt(item.chemical.actual.FE, 2)}</td>
+                    <td rowspan="${span}">${fmt(item.chemical.actual.SI, 2)}</td>
+                    <td rowspan="${span}">${fmt(item.chemical.actual.MN, 2)}</td>
+                    <td rowspan="${span}">${fmt(item.chemical.actual.MG, 2)}</td>
+                    <td rowspan="${span}">${fmt(item.chemical.actual.ZN, 2)}</td>
+                    <td rowspan="${span}">${fmt(item.chemical.actual.CR, 2)}</td>
+                    <td rowspan="${span}">${fmt(item.chemical.actual.CU, 2)}</td>
+                    <td rowspan="${span}">${fmt(item.chemical.actual.TI, 2)}</td>
+                    <td rowspan="${span}">&lt;0.05</td>
+                    <td rowspan="${span}">&lt;0.15</td>
+                    <td rowspan="${span}">${fmt(item.chemical.actual.AL, 2)}</td>
+                    <td>${item.astm.location1 || ''}</td>
+                    <td>${uts1}</td>
+                    <td>${ys1}</td>
+                    <td>${el1}</td>
+                    <td>${item.astm.bend || ''}</td>
+                    <td rowspan="${span}">${fmt(item.astm.i_unit, 2, true)}</td>
                 </tr>
             `;
-            if (showOriginRow) {
-                html += `<tr class="origin-row"><td colspan="27">${item.origin_remark}</td></tr>`;
+            usedRows++;
+
+            if (hasBackEnd) {
+                html += `
+                    <tr class="row-min-no-top">
+                        <td>${item.astm.location2 || 'BACK END'}</td>
+                        <td>${uts2}</td>
+                        <td>${ys2}</td>
+                        <td>${el2}</td>
+                        <td>${item.astm.bend || ''}</td>
+                    </tr>
+                `;
                 usedRows++;
             }
+
+            if (showOriginRow) {
+                // เว้นช่องแรก (ITEM) แล้วให้ข้อความ Country of origin เริ่มตรงคอลัมน์ PRODUCT NO (จุดสีแดง)
+                html += `
+                    <tr class="origin-row-4a">
+                        <td style="border-right: none !important;">&nbsp;</td>
+                        <td colspan="26" style="text-align: left !important; border-left: none !important; padding-left: 4px !important;">${item.origin_remark}</td>
+                    </tr>
+                `;
+                usedRows++;
+            }
+
             return html;
         }).join('');
 
-        const emptyRowsCount = TARGET_VISUAL_ROWS - usedRows;
+        // เติมพื้นที่ว่างสีขาวโล่งให้เต็มหน้ากระดาษ และปิดเส้นกรอบล่างสุดในแถวสุดท้าย
+        const emptyRowsCount = Math.max(0, TARGET_VISUAL_ROWS - usedRows);
         if (emptyRowsCount > 0) {
             for (let e = 0; e < emptyRowsCount; e++) {
-                bodyHtml += `<tr class="blank-space-row"><td colspan="27">&nbsp;</td></tr>`;
+                const isLastBlank = (e === emptyRowsCount - 1);
+                bodyHtml += `<tr class="blank-space-row ${isLastBlank ? 'last-blank-row' : ''}"><td colspan="27">&nbsp;</td></tr>`;
             }
         }
 
@@ -497,7 +531,7 @@ function renderTemplateForm4(data, useKSI = false, showOriginRow = false) {
                             </td>
                             <td colspan="17" style="text-align: left !important; padding: 5px 8px !important; font-size: 10.5px; line-height: 1.4; vertical-align: top !important;">
                                 <b>MATERIAL &amp; SPECIFICATION</b><br>
-                                MATERIAL : ALUMINIUM CIRCLE AND SHEET<br>
+                                MATERIAL : ALUMINIUM COIL CIRCLE AND SHEET<br>
                                 CERTIFIED TO ${h.standard_name || 'ASTM B209'}
                             </td>
                         </tr>
@@ -524,42 +558,36 @@ function renderTemplateForm4(data, useKSI = false, showOriginRow = false) {
                         </tr>
                     </thead>
                     <tbody>${bodyHtml}</tbody>
-                    <tfoot>
-                        <tr class="table-cert-row-unified">
-                            <td colspan="27">
-                                WE HAVE CERTIFY THAT MATERIAL DESCRIBED HERE IN HAS BEEN MANUFACTURED AND TESTED WITH SATISFACTORY RESULTS IN ACCORDANCE WITH THE REQUIREMENT OF THE ABOVE MATERIAL SPECIFICATION
-                            </td>
-                        </tr>
-                        <tr class="table-sign-row-unified">
-                            <td colspan="27">
-                                <div class="cert-remarks" style="text-align: left; font-size: 9.5px; line-height: 1.4; margin-bottom: 10px;">
-                                    REMARK : THE TEST RESULT SHOW ABOVE ARE OBTAINED FROM TESTS PERFORMED BY THE MEYER THAILAND'S IN-HOUSE LABORATORY<br>
-                                    * THIS IS NOT ASTM B209
-                                </div>
-                                <table class="sign-table">
-                                    <tr>
-                                        <td class="sign-label">ISSUED BY :</td>
-                                        <td class="sign-line-cell"><div class="sign-underline"></div></td>
-                                        <td class="sign-label" style="padding-left: 10px;">DATE :</td>
-                                        <td class="sign-date-cell"><div class="sign-underline"></div></td>
-                                        <td class="sign-spacer"></td>
-                                        <td class="sign-label">APPROVED BY :</td>
-                                        <td class="sign-line-cell"><div class="sign-underline"></div></td>
-                                        <td class="sign-label" style="padding-left: 10px;">DATE :</td>
-                                        <td class="sign-date-cell"><div class="sign-underline"></div></td>
-                                    </tr>
-                                    <tr>
-                                        <td></td>
-                                        <td class="sign-role-text">WISAL NARONGRIT</td>
-                                        <td colspan="4"></td>
-                                        <td class="sign-role-text">KITTICHAI KRAICHIT</td>
-                                        <td colspan="2"></td>
-                                    </tr>
-                                </table>
-                            </td>
-                        </tr>
-                    </tfoot>
                 </table>
+
+                <!-- ย้ายข้อความรับรองออกมาไว้นอกตาราง เหนือ REMARK ตามที่ต้องการ -->
+                <div class="cert-footer" style="margin-top: 8px;">
+                    <div class="cert-remarks" style="text-align: left; font-size: 9.5px; line-height: 1.45; margin-bottom: 12px;">
+                        WE HAVE CERTIFY THAT MATERIAL DESCRIBED HERE IN HAS BEEN MANUFACTURED AND TESTED WITH SATISFACTORY RESULTS IN ACCORDANCE WITH THE REQUIREMENT OF THE ABOVE MATERIAL SPECIFICATION<br>
+                        REMARK : THE TEST RESULT SHOW ABOVE ARE OBTAINED FROM TESTS PERFORMED BY THE MEYER THAILAND'S IN-HOUSE LABORATORY<br>
+                        * THIS IS NOT ASTM B209
+                    </div>
+                    <table class="sign-table">
+                        <tr>
+                            <td class="sign-label">ISSUED BY :</td>
+                            <td class="sign-line-cell"><div class="sign-underline"></div></td>
+                            <td class="sign-label" style="padding-left: 10px;">DATE :</td>
+                            <td class="sign-date-cell"><div class="sign-underline"></div></td>
+                            <td class="sign-spacer"></td>
+                            <td class="sign-label">APPROVED BY :</td>
+                            <td class="sign-line-cell"><div class="sign-underline"></div></td>
+                            <td class="sign-label" style="padding-left: 10px;">DATE :</td>
+                            <td class="sign-date-cell"><div class="sign-underline"></div></td>
+                        </tr>
+                        <tr>
+                            <td></td>
+                            <td class="sign-role-text">WISAL NARONGRIT<br>TECHNICAL ENGINEER (LABORATORY)</td>
+                            <td colspan="4"></td>
+                            <td class="sign-role-text">KITTICHAI KRAICHIT<br>LABORATORY MANAGER</td>
+                            <td colspan="2"></td>
+                        </tr>
+                    </table>
+                </div>
             </div>
         `;
     }

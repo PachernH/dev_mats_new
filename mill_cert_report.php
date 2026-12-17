@@ -309,12 +309,13 @@ $group_func  = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], 
                             <div class="col-md-4 col-sm-6" style="margin-bottom: 10px;">
                                 <label class="form-label-modern">รูปแบบฟอร์ม (Template)</label>
                                 <select id="cmbTemplate" class="form-control-modern" onchange="toggleOptions()">
-                                    <option value="FORM1">MCTFFORM1 (1 แถวมาตรฐาน)</option>
+                                    <option value="FORM1">MCTFFORM1 / PPMCFORM1 (1 แถวมาตรฐาน)</option>
                                     <option value="FORM2" selected>MCTFFORM2 (3 แถว MAX/MIN/ACTUAL)</option>
                                     <option value="FORM21">MCTFFORM21 (3 แถว + ธาตุ Pb)</option>
                                     <option value="FORM3">MCTFFORM3 (4 แถว + ธาตุรอง 2 ชั้น)</option>
                                     <option value="FORM4">MCTFFORM4 (ASTM B209 - MPa)</option>
                                     <option value="FORM4_KSI">MCTFFORM4-1 (ASTM B209 - KSI)</option>
+                                    <option value="FORM4_1_SMELT_KSI">MCTFFORM4-1 (ASTM B209 + Country Smelt - KSI)</option>
                                     <option value="FORM4A">MCTFFORM4A (ASTM B209 + Country Smelt - MPa)</option>
                                     <option value="FORM4A_KSI">MCTFFORM4A-1 (ASTM B209 + Country Smelt - KSI)</option>
                                 </select>
@@ -515,14 +516,15 @@ function renderSelectedTemplate() {
     const area = document.getElementById('printArea');
 
     switch (tpl) {
-        case 'FORM1':      area.innerHTML = renderTemplateForm1(currentCertData); break;
-        case 'FORM2':      area.innerHTML = renderTemplateForm2(currentCertData, false); break;
-        case 'FORM21':     area.innerHTML = renderTemplateForm2(currentCertData, true); break;
-        case 'FORM3':      area.innerHTML = renderTemplateForm3(currentCertData); break;
-        case 'FORM4':      area.innerHTML = renderTemplateForm4(currentCertData, false, false); break;
-        case 'FORM4_KSI':  area.innerHTML = renderTemplateForm4(currentCertData, true, false); break;
-        case 'FORM4A':     area.innerHTML = renderTemplateForm4A(currentCertData, false); break;
-        case 'FORM4A_KSI': area.innerHTML = renderTemplateForm4A(currentCertData, true); break;
+        case 'FORM1':             area.innerHTML = renderTemplateForm1(currentCertData); break;
+        case 'FORM2':             area.innerHTML = renderTemplateForm2(currentCertData, false); break;
+        case 'FORM21':            area.innerHTML = renderTemplateForm2(currentCertData, true); break;
+        case 'FORM3':             area.innerHTML = renderTemplateForm3(currentCertData); break;
+        case 'FORM4':             area.innerHTML = renderTemplateForm4(currentCertData, false, false); break;
+        case 'FORM4_KSI':         area.innerHTML = renderTemplateForm4(currentCertData, true, false); break;
+        case 'FORM4_1_SMELT_KSI': area.innerHTML = renderTemplateForm4(currentCertData, true, true); break;
+        case 'FORM4A':            area.innerHTML = renderTemplateForm4A(currentCertData, false); break;
+        case 'FORM4A_KSI':        area.innerHTML = renderTemplateForm4A(currentCertData, true); break;
     }
 }
 

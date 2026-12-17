@@ -30,7 +30,7 @@ try {
                     JOB_ORDER, SALEORDER_NO, SALEORDER_ITEM, ALLOY, 
                     SURFACE_GRADE, METALLURGICAL_GRADE, THICKNESS, 
                     WIDTH, LENGTH, PRODUCT_ID, PRODUCT_MODEL, JOB_STATUS 
-               FROM [MATS-NEW].dbo.JOBORDER1
+               FROM JOBORDER1
                WHERE ALLOY = :alloy 
                  AND SURFACE_GRADE = :s_grade 
                  AND METALLURGICAL_GRADE = :m_grade 
