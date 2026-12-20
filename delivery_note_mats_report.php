@@ -149,7 +149,7 @@ $folder_func = isset($_SESSION['FUNC']) ? htmlspecialchars($_SESSION['FUNC'], EN
 </head>
 <body>
 <div class="wrapper">
-    <?php $menu = 'mats'; ?>
+    <?php $menu = 'f_data'; ?>
     <div class="no-print"><?php include 'include/'.$folder_func.'/navigation.php'; ?></div>
 
     <div class="main-panel">

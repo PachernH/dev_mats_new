@@ -248,6 +248,8 @@ try {
                 'description'       => $desc,
                 'po_no'             => trim($row['INV2_PONO'] ?? ''),
                 'po_item'           => trim($row['INV2_POITEM'] ?? ''),
+                'po_ref'            => $endCustPO, // จากคอลัมน์ INV2_ENDCUSTOMERPO
+                'customs_code'      => trim($row['CUSTOMS_CODE'] ?? ''), // จากคอลัมน์ CUSTOMS_CODE                
                 'end_customer_name' => trim($row['INV2_ENDCUSTOMERNAME'] ?? ''),
                 'end_customer_po'   => $endCustPO,
                 'place_destination' => trim($row['INV2_PLACEDESTINATION'] ?? ''),

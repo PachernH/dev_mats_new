@@ -247,7 +247,7 @@ $group_func  = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], 
 
 <body>
 <div class="wrapper">
-    <?php $menu = 'mats'; ?>
+    <?php $menu = 'f_data'; ?>
     
     <!-- เมนูด้านซ้าย (ซ่อนอัตโนมัติตอนสั่งพิมพ์) -->
     <div class="no-print">
@@ -309,15 +309,12 @@ $group_func  = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], 
                             <div class="col-md-4 col-sm-6" style="margin-bottom: 10px;">
                                 <label class="form-label-modern">รูปแบบฟอร์ม (Template)</label>
                                 <select id="cmbTemplate" class="form-control-modern" onchange="toggleOptions()">
-                                    <option value="FORM1">MCTFFORM1 / PPMCFORM1 (1 แถวมาตรฐาน)</option>
+                                    <option value="FORM1">MCTFFORM1 (1 แถวมาตรฐาน)</option>
                                     <option value="FORM2" selected>MCTFFORM2 (3 แถว MAX/MIN/ACTUAL)</option>
-                                    <option value="FORM21">MCTFFORM21 (3 แถว + ธาตุ Pb)</option>
+                                    <option value="FORM2A">MCTFFORM2A (3 แถว + ธาตุ Pb)</option>
                                     <option value="FORM3">MCTFFORM3 (4 แถว + ธาตุรอง 2 ชั้น)</option>
-                                    <option value="FORM4">MCTFFORM4 (ASTM B209 - MPa)</option>
-                                    <option value="FORM4_KSI">MCTFFORM4-1 (ASTM B209 - KSI)</option>
-                                    <option value="FORM4_1_SMELT_KSI">MCTFFORM4-1 (ASTM B209 + Country Smelt - KSI)</option>
-                                    <option value="FORM4A">MCTFFORM4A (ASTM B209 + Country Smelt - MPa)</option>
-                                    <option value="FORM4A_KSI">MCTFFORM4A-1 (ASTM B209 + Country Smelt - KSI)</option>
+                                    <option value="FORM4">MCTFFORM4 (Standard)</option>
+                                    <option value="FORM4A">MCTFFORM4A (Canada)</option>
                                 </select>
                             </div>
 
@@ -343,7 +340,7 @@ $group_func  = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], 
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                     ดึงข้อมูล
                                 </button>
-                                <button type="button" class="btn-modern btn-modern-success" style="flex:1;" onclick="window.print()">
+                                <button type="button" class="btn-modern btn-modern-success" style="flex:1;" onclick="printCertificate()">
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
                                     พิมพ์ PDF
                                 </button>
@@ -360,12 +357,29 @@ $group_func  = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], 
 
                             <div class="option-pill" style="padding-right: 6px;">
                                 <label style="margin:0; display:flex; align-items:center; gap:7px; cursor:pointer;">
-                                    <input type="checkbox" id="chkStandard" checked>
+                                    <input type="checkbox" id="chkStandard" checked onchange="renderSelectedTemplate()">
                                     <span>Standard :</span>
                                 </label>
-                                <select id="cmbStandard" class="select-standard-inline">
+                                <select id="cmbStandard" class="select-standard-inline" onchange="renderSelectedTemplate()">
                                     <option value="ALUMINIUM ASSOCIATION">ALUMINIUM ASSOCIATION</option>
                                     <option value="ASTM B209">ASTM B209</option>
+                                    <option value="ASTM B209-14">ASTM B209-14</option>
+                                </select>
+                            </div>
+
+                            <div class="option-pill" style="padding-right: 6px;">
+                                <span>Unit :</span>
+                                <select id="cmbUnit" class="select-standard-inline" onchange="renderSelectedTemplate()">
+                                    <option value="MPa">MPa</option>
+                                    <option value="KSI" selected>KSI</option>
+                                </select>
+                            </div>
+
+                            <div class="option-pill" style="padding-right: 6px;">
+                                <span>Country Smelt :</span>
+                                <select id="cmbCountrySmelt" class="select-standard-inline" onchange="renderSelectedTemplate()">
+                                    <option value="0">No Country</option>
+                                    <option value="1">Yes Country Smelt</option>
                                 </select>
                             </div>
                         </div>
@@ -381,7 +395,7 @@ $group_func  = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], 
                             </button>
                         </div>
                     </div>
-                </div>
+                
 
                 <!-- พื้นที่แสดงตัวอย่างเอกสาร A4 -->
                 <div class="preview-scroll-wrapper">
@@ -418,10 +432,14 @@ document.getElementById('txtCode').addEventListener('keypress', function(e) {
 
 function toggleOptions() {
     const tpl = document.getElementById('cmbTemplate').value;
-    if (tpl.startsWith('FORM4')) {
+    if (tpl === 'FORM4' || tpl === 'FORM4A') {
         document.getElementById('cmbStandard').value = 'ASTM B209';
         document.getElementById('cmbFormTitle').value = 'MILL TEST CERTIFICATE';
     }
+    if (tpl === 'FORM4A') {
+        document.getElementById('cmbCountrySmelt').value = '1';
+    }
+    renderSelectedTemplate();
 }
 
 function resetAndLoad() {
@@ -512,23 +530,30 @@ async function loadCertificate() {
 
 function renderSelectedTemplate() {
     if (!currentCertData) return;
+
     const tpl = document.getElementById('cmbTemplate').value;
     const area = document.getElementById('printArea');
+    const useKSI = (document.getElementById('cmbUnit').value === 'KSI');
+    const showCountrySmelt = (document.getElementById('cmbCountrySmelt').value === '1');
+    const showStandard = document.getElementById('chkStandard').checked ? 1 : 0;
+    const standardName = document.getElementById('cmbStandard').value;
+
+    // อัปเดตค่า Standard และ Form Title ในข้อมูลที่กำลังแสดงอยู่ทันที
+    currentCertData.header.show_standard = showStandard;
+    currentCertData.header.standard_name = standardName;
+    currentCertData.header.form_title = document.getElementById('cmbFormTitle').value;
 
     switch (tpl) {
-        case 'FORM1':             area.innerHTML = renderTemplateForm1(currentCertData); break;
-        case 'FORM2':             area.innerHTML = renderTemplateForm2(currentCertData, false); break;
-        case 'FORM21':            area.innerHTML = renderTemplateForm2(currentCertData, true); break;
-        case 'FORM3':             area.innerHTML = renderTemplateForm3(currentCertData); break;
-        case 'FORM4':             area.innerHTML = renderTemplateForm4(currentCertData, false, false); break;
-        case 'FORM4_KSI':         area.innerHTML = renderTemplateForm4(currentCertData, true, false); break;
-        case 'FORM4_1_SMELT_KSI': area.innerHTML = renderTemplateForm4(currentCertData, true, true); break;
-        case 'FORM4A':            area.innerHTML = renderTemplateForm4A(currentCertData, false); break;
-        case 'FORM4A_KSI':        area.innerHTML = renderTemplateForm4A(currentCertData, true); break;
+        case 'FORM1':  area.innerHTML = renderTemplateForm1(currentCertData, useKSI, showCountrySmelt); break;
+        case 'FORM2':  area.innerHTML = renderTemplateForm2(currentCertData, false, useKSI, showCountrySmelt); break;
+        case 'FORM2A': area.innerHTML = renderTemplateForm2(currentCertData, true, useKSI, showCountrySmelt); break;
+        case 'FORM3':  area.innerHTML = renderTemplateForm3(currentCertData, useKSI, showCountrySmelt); break;
+        case 'FORM4':  area.innerHTML = renderTemplateForm4(currentCertData, useKSI, showCountrySmelt); break;
+        case 'FORM4A': area.innerHTML = renderTemplateForm4A(currentCertData, useKSI, showCountrySmelt); break;
     }
 }
 
-document.getElementById('cmbTemplate').addEventListener('change', renderSelectedTemplate);
+document.getElementById('cmbFormTitle').addEventListener('change', renderSelectedTemplate);
 
 function exportExcel(mode) {
     if (!currentCertData) return alert('กรุณาดึงข้อมูลก่อน Export');
@@ -583,6 +608,60 @@ function exportExcel(mode) {
     XLSX.utils.book_append_sheet(wb, ws, "MillCert");
     XLSX.writeFile(wb, `${currentCertData.header.invoice_no}_${mode}.xlsx`);
 }
+
+function printCertificate() {
+    if (!currentCertData) {
+        alert('กรุณาดึงข้อมูลก่อนสั่งพิมพ์');
+        return;
+    }
+
+    const printContent = document.getElementById('printArea').innerHTML;
+
+    // ลบ iframe เก่าถ้ามีอยู่
+    const oldFrame = document.getElementById('printIframe');
+    if (oldFrame) oldFrame.remove();
+
+    // สร้าง iframe แยกสำหรับการพิมพ์โดยเฉพาะ (ไม่โดน CSS ของธีมหลักกวน)
+    const iframe = document.createElement('iframe');
+    iframe.id = 'printIframe';
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow.document;
+    doc.open();
+    doc.write(`
+        <!doctype html>
+        <html lang="th">
+        <head>
+            <meta charset="UTF-8">
+            <title>Mill Certificate - ${currentCertData.header.invoice_no}</title>
+            <link href="model/print_a4.css?v=${Date.now()}" rel="stylesheet" />
+            <style>
+                @page { size: A4 landscape; margin: 5mm 6mm 5mm 6mm; }
+                body { margin: 0; padding: 0; background: #fff; font-family: Arial, Helvetica, sans-serif; }
+            </style>
+        </head>
+        <body>
+            <div class="sheet-container">${printContent}</div>
+        </body>
+        </html>
+    `);
+    doc.close();
+
+    // รอให้โหลด CSS เสร็จแล้วค่อยสั่งพิมพ์
+    iframe.onload = function() {
+        setTimeout(() => {
+            iframe.contentWindow.focus();
+            iframe.contentWindow.print();
+        }, 250);
+    };
+}
+
 </script>
 </body>
 <?php include 'include/footer.php'; ?>

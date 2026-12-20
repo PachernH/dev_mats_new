@@ -7,6 +7,11 @@ function fmt(val, dec = 2, hideZero = false) {
     return num.toFixed(dec);
 }
 
+// เช็กว่า Standard ที่เลือกเป็นกลุ่ม ASTM B209 หรือไม่
+function isAstmStandardName(stdName) {
+    return /^ASTM\s*B209/i.test((stdName || '').trim());
+}
+
 // สร้างส่วนหัวที่ใช้ร่วมกัน (รองรับเลขหน้า pageNo / totalPages และจัดแนว ISSUE TO ให้ตรงกัน)
 function renderCommonHeader(h, showFactoryAddress = false, showStandardRight = false, pageNo = 1, totalPages = 1) {
     return `
@@ -40,7 +45,7 @@ function renderCommonHeader(h, showFactoryAddress = false, showStandardRight = f
     `;
 }
 
-// สร้างส่วนท้ายตารางแบบครบชุด (ข้อความรับรอง + หมายเหตุ + ช่องลงนาม อยู่ในกรอบตารางเดียวกันทุกฟอร์ม)
+// สร้างส่วนท้ายตารางแบบครบชุด
 function renderTableFullFooter(colspan, h, isTechnicalManager = true) {
     let remarksHtml = '';
     if (h.auto_remark) remarksHtml += `<div>${h.auto_remark}</div>`;
@@ -84,13 +89,15 @@ function renderTableFullFooter(colspan, h, isTechnicalManager = true) {
 }
 
 // =========================================================================
-// TEMPLATE 1: MCTFFORM1 / PPMCFORM1 (1 รายการ = 1 บรรทัด, บังคับครบ 27 บรรทัดทุกหน้า)
+// TEMPLATE 1: MCTFFORM1 (1 รายการ = 1 บรรทัด, แสดง/ซ่อนคอลัมน์ PRIMARY SMELT & COUNTRY MELT)
 // =========================================================================
-function renderTemplateForm1(data) {
+function renderTemplateForm1(data, useKSI = true, showCountrySmelt = true) {
     const h = data.header;
     const ROWS_PER_PAGE = 27;
     const items = data.items || [];
     const totalPages = Math.max(1, Math.ceil(items.length / ROWS_PER_PAGE));
+    const unitLabel = useKSI ? '(KSI)' : '(MPa)';
+    const totalCols = showCountrySmelt ? 30 : 28;
 
     let pagesHtml = '';
 
@@ -104,8 +111,7 @@ function renderTemplateForm1(data) {
                 <td>${item.ref_coil_no}</td>
                 <td>${item.customer_part}</td>
                 <td>${item.po_no}</td>
-                <td>${item.primary_smelt}</td>
-                <td>${item.country_melt}</td>
+                ${showCountrySmelt ? `<td>${item.primary_smelt}</td><td>${item.country_melt}</td>` : ''}
                 <td>${item.alloy} ${item.caster}</td>
                 <td>${item.temper}</td>
                 <td>${fmt(item.dimension.thickness, 3)}</td>
@@ -122,7 +128,7 @@ function renderTemplateForm1(data) {
                 <td>${fmt(item.chemical.actual.MG, 4)}</td>
                 <td>${fmt(item.chemical.actual.CU, 4)}</td>
                 <td>${fmt(item.chemical.actual.TI, 4)}</td>
-                <td>${fmt(item.mechanical.uts_ksi, 2)}</td>
+                <td>${useKSI ? fmt(item.mechanical.uts_ksi, 2) : fmt(item.mechanical.uts_mpa, 2)}</td>
                 <td>${fmt(item.mechanical.elong, 2)}</td>
                 <td>${fmt(item.mechanical.earing, 2)}</td>
                 <td>${fmt(item.scd_force.os, 2)}</td>
@@ -132,11 +138,10 @@ function renderTemplateForm1(data) {
             </tr>
         `).join('');
 
-        // เติมพื้นที่ว่างสีขาวโล่ง (มีเฉพาะเส้นขอบซ้าย-ขวา) ให้ครบ 27 บรรทัดทุกหน้า
         const emptyRowsCount = ROWS_PER_PAGE - pageItems.length;
         if (emptyRowsCount > 0) {
             for (let e = 0; e < emptyRowsCount; e++) {
-                rowsHtml += `<tr class="blank-space-row"><td colspan="30">&nbsp;</td></tr>`;
+                rowsHtml += `<tr class="blank-space-row"><td colspan="${totalCols}">&nbsp;</td></tr>`;
             }
         }
 
@@ -151,8 +156,7 @@ function renderTemplateForm1(data) {
                             <th rowspan="2">REFERENCE<br>COIL NO.</th>
                             <th rowspan="2">CUSTOMER<br>PART NO.</th>
                             <th rowspan="2">P.O. NO.</th>
-                            <th rowspan="2">PRIMARY<br>SMELT</th>
-                            <th rowspan="2">COUNTRY<br>MELT</th>
+                            ${showCountrySmelt ? `<th rowspan="2">PRIMARY<br>SMELT</th><th rowspan="2">COUNTRY<br>MELT</th>` : ''}
                             <th rowspan="2">ALLOY</th>
                             <th rowspan="2">TP</th>
                             <th colspan="5">THICKNESS</th>
@@ -167,13 +171,13 @@ function renderTemplateForm1(data) {
                         <tr>
                             <th>SPEC</th><th>MIN.</th><th>MAX.</th><th>AVG.</th><th>STDEV</th>
                             <th>Fe</th><th>Si</th><th>Mn</th><th>Mg</th><th>Cu</th><th>Ti</th>
-                            <th>UTS<br>(KSI)</th><th>ELONG<br>%</th><th>EARING<br>(%)</th>
+                            <th>UTS<br>${unitLabel}</th><th>ELONG<br>%</th><th>EARING<br>(%)</th>
                             <th>OPS.<br>TON</th><th>DRS.<br>TON</th>
                             <th>UPPER</th><th>LOWER</th>
                         </tr>
                     </thead>
                     <tbody>${rowsHtml}</tbody>
-                    ${renderTableFullFooter(30, h, true)}
+                    ${renderTableFullFooter(totalCols, h, true)}
                 </table>
             </div>
         `;
@@ -183,11 +187,13 @@ function renderTemplateForm1(data) {
 }
 
 // =========================================================================
-// TEMPLATE 2: MCTFFORM2 & MCTFFORM21 (ลบเส้นคั่นระหว่าง MAX. กับ MIN.)
+// TEMPLATE 2: MCTFFORM2 & MCTFFORM2A (3 แถว, แทรกแถว Country Smelt เหมือน FORM4A)
 // =========================================================================
-function renderTemplateForm2(data, includePb = false) {
+function renderTemplateForm2(data, includePb = false, useKSI = false, showCountrySmelt = false) {
     const h = data.header;
-    const RECORDS_PER_PAGE = 10;
+    const RECORDS_PER_PAGE = showCountrySmelt ? 7 : 10;
+    const rowsPerRecord = showCountrySmelt ? 4 : 3;
+    const unitLabel = useKSI ? '(KSI)' : '(MPa)';
     const items = data.items || [];
     const totalPages = Math.max(1, Math.ceil(items.length / RECORDS_PER_PAGE));
 
@@ -206,6 +212,14 @@ function renderTemplateForm2(data, includePb = false) {
             const minCells = elems.map(el => `<td>${fmt(item.chemical.min[el], 4, true)}</td>`).join('');
             const actCells = elems.map(el => `<td>${fmt(item.chemical.actual[el], 4)}</td>`).join('');
 
+            const maxUts = useKSI ? fmt(item.mechanical.stnd_max_uts_ksi, 2, true) : fmt(item.mechanical.stnd_max_uts_mpa, 2, true);
+            const minUts = useKSI ? fmt(item.mechanical.stnd_min_uts_ksi, 2, true) : fmt(item.mechanical.stnd_min_uts_mpa, 2, true);
+            const actUts = useKSI ? fmt(item.mechanical.uts_ksi, 2) : fmt(item.mechanical.uts_mpa, 2);
+
+            const maxYs  = useKSI ? fmt(item.mechanical.stnd_max_ys_ksi, 2, true)  : fmt(item.mechanical.stnd_max_ys_mpa, 2, true);
+            const minYs  = useKSI ? fmt(item.mechanical.stnd_min_ys_ksi, 2, true)  : fmt(item.mechanical.stnd_min_ys_mpa, 2, true);
+            const actYs  = useKSI ? fmt(item.mechanical.ys_ksi, 2)  : fmt(item.mechanical.ys_mpa, 2);
+
             return `
             <tbody class="item-group">
                 <tr class="row-max-no-bottom">
@@ -219,34 +233,35 @@ function renderTemplateForm2(data, includePb = false) {
                     <td rowspan="3">${fmt(item.dimension.length, 3, true)}</td>
                     <td><b>MAX.</b></td>
                     ${maxCells}
-                    <td>${fmt(item.mechanical.stnd_max_uts_mpa, 2, true)}</td>
-                    <td>${fmt(item.mechanical.stnd_max_ys_mpa, 2, true)}</td>
+                    <td>${maxUts}</td>
+                    <td>${maxYs}</td>
                     <td>${fmt(item.mechanical.stnd_max_elong, 2, true)}</td>
                     <td>${item.result.appearance}</td>
                 </tr>
                 <tr class="row-min-no-top">
                     <td><b>MIN.</b></td>
                     ${minCells}
-                    <td>${fmt(item.mechanical.stnd_min_uts_mpa, 2, true)}</td>
-                    <td>${fmt(item.mechanical.stnd_min_ys_mpa, 2, true)}</td>
+                    <td>${minUts}</td>
+                    <td>${minYs}</td>
                     <td>${fmt(item.mechanical.stnd_min_elong, 2, true)}</td>
                     <td></td>
                 </tr>
                 <tr>
                     <td><b>ACTUAL</b></td>
                     ${actCells}
-                    <td>${fmt(item.mechanical.uts_mpa, 2)}</td>
-                    <td>${fmt(item.mechanical.ys_mpa, 2)}</td>
+                    <td>${actUts}</td>
+                    <td>${actYs}</td>
                     <td>${fmt(item.mechanical.elong, 2)}</td>
                     <td>${item.result.dimension}</td>
                 </tr>
+                ${showCountrySmelt ? `<tr class="origin-row-4a"><td colspan="${totalCols}">${item.origin_remark}</td></tr>` : ''}
             </tbody>`;
         }).join('');
 
         const emptyRecordsCount = RECORDS_PER_PAGE - pageItems.length;
         if (emptyRecordsCount > 0) {
             let blankSubRows = '';
-            for (let e = 0; e < emptyRecordsCount * 3; e++) {
+            for (let e = 0; e < emptyRecordsCount * rowsPerRecord; e++) {
                 blankSubRows += `<tr class="blank-space-row"><td colspan="${totalCols}">&nbsp;</td></tr>`;
             }
             bodyHtml += `<tbody>${blankSubRows}</tbody>`;
@@ -272,7 +287,7 @@ function renderTemplateForm2(data, includePb = false) {
                         <tr>
                             <th>THICKNESS</th><th>WIDTH</th><th>LENGTH</th>
                             ${elems.map(el => `<th>${el === 'AL' ? 'Al' : el.charAt(0) + el.slice(1).toLowerCase()}</th>`).join('')}
-                            <th>UTS<br>(MPa)</th><th>YIELD<br>STRENGTH<br>(MPa)</th><th>ELONG<br>%</th>
+                            <th>UTS<br>${unitLabel}</th><th>YIELD<br>STRENGTH<br>${unitLabel}</th><th>ELONG<br>%</th>
                         </tr>
                     </thead>
                     ${bodyHtml}
@@ -286,11 +301,13 @@ function renderTemplateForm2(data, includePb = false) {
 }
 
 // =========================================================================
-// TEMPLATE 3: MCTFFORM3 (1 รายการ = 4 บรรทัด ธาตุรอง 2 ชั้น, บังคับ 1 หน้า = 7 Record)
+// TEMPLATE 3: MCTFFORM3 (4 แถว + ธาตุรอง 2 ชั้น, แทรกแถว Country Smelt เหมือน FORM4A)
 // =========================================================================
-function renderTemplateForm3(data) {
+function renderTemplateForm3(data, useKSI = false, showCountrySmelt = false) {
     const h = data.header;
-    const RECORDS_PER_PAGE = 7;
+    const RECORDS_PER_PAGE = showCountrySmelt ? 5 : 7;
+    const rowsPerRecord = showCountrySmelt ? 5 : 4; // ปรับตัวคูณบรรทัดว่างให้พอดี
+    const unitLabel = useKSI ? '(KSI)' : '(MPa)';
     const items = data.items || [];
     const totalPages = Math.max(1, Math.ceil(items.length / RECORDS_PER_PAGE));
 
@@ -336,8 +353,8 @@ function renderTemplateForm3(data) {
                     <td><b>MAX.</b></td>
                     <td></td><td></td>
                     <td>0.0030</td><td>0.0050</td><td>0.0050</td><td>0.0050</td><td>0.0050</td><td>0.0050</td><td>0.0050</td>
-                    <td rowspan="2">${fmt(item.mechanical.uts_mpa, 2)}</td>
-                    <td rowspan="2">${fmt(item.mechanical.ys_mpa, 2)}</td>
+                    <td rowspan="2">${useKSI ? fmt(item.mechanical.uts_ksi, 2) : fmt(item.mechanical.uts_mpa, 2)}</td>
+                    <td rowspan="2">${useKSI ? fmt(item.mechanical.ys_ksi, 2) : fmt(item.mechanical.ys_mpa, 2)}</td>
                     <td rowspan="2">${fmt(item.mechanical.elong, 2)}</td>
                     <td rowspan="2">${item.result.dimension}</td>
                 </tr>
@@ -353,13 +370,14 @@ function renderTemplateForm3(data) {
                     <td>${fmt(item.chemical.actual.ZN, 4)}<br>&lt;${fmt(item.chemical.actual.CD, 4)}</td>
                     <td>${fmt(item.chemical.actual.TI, 4)}<br>&lt;${fmt(item.chemical.actual.IN, 4)}</td>
                 </tr>
+                ${showCountrySmelt ? `<tr class="origin-row-4a"><td colspan="22">${item.origin_remark}</td></tr>` : ''}
             </tbody>
         `).join('');
 
         const emptyRecordsCount = RECORDS_PER_PAGE - pageItems.length;
         if (emptyRecordsCount > 0) {
             let blankSubRows = '';
-            for (let e = 0; e < emptyRecordsCount * 5; e++) {
+            for (let e = 0; e < emptyRecordsCount * rowsPerRecord; e++) {
                 blankSubRows += `<tr class="blank-space-row"><td colspan="22">&nbsp;</td></tr>`;
             }
             bodyHtml += `<tbody>${blankSubRows}</tbody>`;
@@ -389,7 +407,7 @@ function renderTemplateForm3(data) {
                         <tr>
                             <th>THICKNESS</th><th>WIDTH</th><th>LENGTH</th>
                             <th>Pb</th><th>Sn</th><th>Sb</th><th>Be</th><th>Bi</th><th>Cd</th><th>In</th>
-                            <th>UTS<br>(MPa)</th><th>YIELD<br>STRENGTH<br>(MPa)</th><th>ELONG<br>%</th>
+                            <th>UTS<br>${unitLabel}</th><th>YIELD<br>STRENGTH<br>${unitLabel}</th><th>ELONG<br>%</th>
                         </tr>
                     </thead>
                     ${bodyHtml}
@@ -403,26 +421,44 @@ function renderTemplateForm3(data) {
 }
 
 // =========================================================================
-// TEMPLATE 4: MCTFFORM4 / 4-1 / 4-1 (ASTM B209 + Country Smelt - KSI)
+// TEMPLATE 4: MCTFFORM4 (แยก hasBackEnd / * ตาม Standard ASTM B209 / B209-14)
 // =========================================================================
 function renderTemplateForm4(data, useKSI = false, showOriginRow = false) {
     const h = data.header;
     const unitLabel = useKSI ? '(KSI)' : '(MPa)';
     const dimUom = data.items[0]?.dimension.uom || 'inch';
-    
-    const RECORDS_PER_PAGE = showOriginRow ? 9 : 25;
-    const TARGET_VISUAL_ROWS = 25;
+    const isAstmStd = (h.show_standard == 1) && isAstmStandardName(h.standard_name);
 
+    const TARGET_VISUAL_ROWS = 20; // ความสูงเต็มหน้า A4 Landscape พอดี 20 แถว
     const items = data.items || [];
-    const totalPages = Math.max(1, Math.ceil(items.length / RECORDS_PER_PAGE));
 
+    // แบ่งหน้าอัตโนมัติตามจำนวน "บรรทัดจริง" ที่แต่ละรายการใช้
+    const pages = [];
+    let currentPage = [];
+    let currentRows = 0;
+
+    items.forEach(item => {
+        const hasAstm = (item.astm && item.astm.location1 && item.astm.location1.trim() !== '');
+        const hasBackEnd = isAstmStd && hasAstm && (parseFloat(item.mechanical.uts2_ksi || 0) > 0);
+        const itemRows = 1 + (hasBackEnd ? 1 : 0) + (showOriginRow ? 1 : 0);
+
+        if (currentRows + itemRows > TARGET_VISUAL_ROWS && currentPage.length > 0) {
+            pages.push({ items: currentPage, usedRows: currentRows });
+            currentPage = [];
+            currentRows = 0;
+        }
+        currentPage.push({ item, hasAstm, hasBackEnd });
+        currentRows += itemRows;
+    });
+    if (currentPage.length > 0 || pages.length === 0) {
+        pages.push({ items: currentPage, usedRows: currentRows });
+    }
+
+    const totalPages = pages.length;
     let pagesHtml = '';
 
-    for (let p = 0; p < totalPages; p++) {
-        const pageItems = items.slice(p * RECORDS_PER_PAGE, (p + 1) * RECORDS_PER_PAGE);
-        let usedRows = 0;
-
-        let bodyHtml = pageItems.map(item => {
+    pages.forEach((pageData, p) => {
+        let bodyHtml = pageData.items.map(({ item, hasAstm, hasBackEnd }) => {
             const uts1 = useKSI ? fmt(item.mechanical.uts_ksi, 2)  : fmt(item.mechanical.uts_mpa, 2);
             const ys1  = useKSI ? fmt(item.mechanical.ys_ksi, 2)   : fmt(item.mechanical.ys_mpa, 2);
             const el1  = fmt(item.mechanical.elong, 2);
@@ -431,10 +467,7 @@ function renderTemplateForm4(data, useKSI = false, showOriginRow = false) {
             const ys2  = useKSI ? fmt(item.mechanical.ys2_ksi, 2)  : fmt(item.mechanical.ys2_mpa, 2);
             const el2  = fmt(item.mechanical.elong2, 2);
 
-            const hasAstm = (item.astm && item.astm.location1 && item.astm.location1.trim() !== '');
-            const displayRecNo = (showOriginRow && !hasAstm) ? `*${item.rec_no}` : item.rec_no;
-
-            const hasBackEnd = showOriginRow && hasAstm && (parseFloat(item.mechanical.uts2_ksi || 0) > 0);
+            const displayRecNo = (isAstmStd && !hasAstm) ? `*${item.rec_no}` : item.rec_no;
             const span = hasBackEnd ? 2 : 1;
 
             let html = `
@@ -468,7 +501,6 @@ function renderTemplateForm4(data, useKSI = false, showOriginRow = false) {
                     <td rowspan="${span}">${fmt(item.astm.i_unit, 2, true)}</td>
                 </tr>
             `;
-            usedRows++;
 
             if (hasBackEnd) {
                 html += `
@@ -480,25 +512,21 @@ function renderTemplateForm4(data, useKSI = false, showOriginRow = false) {
                         <td>${item.astm.bend || ''}</td>
                     </tr>
                 `;
-                usedRows++;
             }
 
             if (showOriginRow) {
-                // เว้นช่องแรก (ITEM) แล้วให้ข้อความ Country of origin เริ่มตรงคอลัมน์ PRODUCT NO (จุดสีแดง)
                 html += `
                     <tr class="origin-row-4a">
                         <td style="border-right: none !important;">&nbsp;</td>
                         <td colspan="26" style="text-align: left !important; border-left: none !important; padding-left: 4px !important;">${item.origin_remark}</td>
                     </tr>
                 `;
-                usedRows++;
             }
 
             return html;
         }).join('');
 
-        // เติมพื้นที่ว่างสีขาวโล่งให้เต็มหน้ากระดาษ และปิดเส้นกรอบล่างสุดในแถวสุดท้าย
-        const emptyRowsCount = Math.max(0, TARGET_VISUAL_ROWS - usedRows);
+        const emptyRowsCount = Math.max(0, TARGET_VISUAL_ROWS - pageData.usedRows);
         if (emptyRowsCount > 0) {
             for (let e = 0; e < emptyRowsCount; e++) {
                 const isLastBlank = (e === emptyRowsCount - 1);
@@ -532,7 +560,7 @@ function renderTemplateForm4(data, useKSI = false, showOriginRow = false) {
                             <td colspan="17" style="text-align: left !important; padding: 5px 8px !important; font-size: 10.5px; line-height: 1.4; vertical-align: top !important;">
                                 <b>MATERIAL &amp; SPECIFICATION</b><br>
                                 MATERIAL : ALUMINIUM COIL CIRCLE AND SHEET<br>
-                                CERTIFIED TO ${h.standard_name || 'ASTM B209'}
+                                ${h.show_standard == 1 ? `CERTIFIED TO ${h.standard_name}` : ''}
                             </td>
                         </tr>
                         <tr>
@@ -560,12 +588,11 @@ function renderTemplateForm4(data, useKSI = false, showOriginRow = false) {
                     <tbody>${bodyHtml}</tbody>
                 </table>
 
-                <!-- ย้ายข้อความรับรองออกมาไว้นอกตาราง เหนือ REMARK ตามที่ต้องการ -->
                 <div class="cert-footer" style="margin-top: 8px;">
                     <div class="cert-remarks" style="text-align: left; font-size: 9.5px; line-height: 1.45; margin-bottom: 12px;">
                         WE HAVE CERTIFY THAT MATERIAL DESCRIBED HERE IN HAS BEEN MANUFACTURED AND TESTED WITH SATISFACTORY RESULTS IN ACCORDANCE WITH THE REQUIREMENT OF THE ABOVE MATERIAL SPECIFICATION<br>
                         REMARK : THE TEST RESULT SHOW ABOVE ARE OBTAINED FROM TESTS PERFORMED BY THE MEYER THAILAND'S IN-HOUSE LABORATORY<br>
-                        * THIS IS NOT ASTM B209
+                        ${isAstmStd ? '* THIS IS NOT ASTM B209' : ''}
                     </div>
                     <table class="sign-table">
                         <tr>
@@ -590,17 +617,18 @@ function renderTemplateForm4(data, useKSI = false, showOriginRow = false) {
                 </div>
             </div>
         `;
-    }
+    });
 
     return pagesHtml;
 }
 
 // =========================================================================
-// TEMPLATE 4A: MCTFFORM4A & MCTFFORM4A-1 (กรอบตารางรวมช่องลงนาม + ลบเส้นคั่น MAX/MIN)
+// TEMPLATE 4A: MCTFFORM4A (รองรับเปิด/ปิดแถว Country Smelt)
 // =========================================================================
-function renderTemplateForm4A(data, useKSI = false) {
+function renderTemplateForm4A(data, useKSI = false, showCountrySmelt = true) {
     const h = data.header;
-    const RECORDS_PER_PAGE = 7;
+    const RECORDS_PER_PAGE = showCountrySmelt ? 7 : 9;
+    const rowsPerRecord = showCountrySmelt ? 4 : 3;
     const items = data.items || [];
     const totalPages = Math.max(1, Math.ceil(items.length / RECORDS_PER_PAGE));
 
@@ -662,16 +690,14 @@ function renderTemplateForm4A(data, useKSI = false) {
                     <td>${fmt(item.mechanical.elong, 2)}</td>
                     <td>${item.result.dimension}</td>
                 </tr>
-                <tr class="origin-row-4a">
-                    <td colspan="${totalCols}">${item.origin_remark}</td>
-                </tr>
+                ${showCountrySmelt ? `<tr class="origin-row-4a"><td colspan="${totalCols}">${item.origin_remark}</td></tr>` : ''}
             </tbody>`;
         }).join('');
 
         const emptyRecordsCount = RECORDS_PER_PAGE - pageItems.length;
         if (emptyRecordsCount > 0) {
             let blankRows = '';
-            for (let e = 0; e < emptyRecordsCount * 4; e++) {
+            for (let e = 0; e < emptyRecordsCount * rowsPerRecord; e++) {
                 blankRows += `<tr class="blank-space-row"><td colspan="${totalCols}">&nbsp;</td></tr>`;
             }
             bodyHtml += `<tbody>${blankRows}</tbody>`;

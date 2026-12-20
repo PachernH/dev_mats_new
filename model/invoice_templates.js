@@ -12,6 +12,7 @@ function fmtNumZero(val, dec = 2) {
 function renderInvoiceDocument(data, opts) {
     const { header: h, items, summary: s } = data;
     const { formCode, docType, withoutInsurance } = opts;
+    const showPreprintGuide = opts.showPreprintGuide !== false;
 
     // 1. หัวเอกสาร (Title)
     const docTitle = (formCode === 'INVCFORM3') ? 'COMMERCIAL INVOICE' : 'INVOICE / TAX INVOICE';
@@ -23,10 +24,8 @@ function renderInvoiceDocument(data, opts) {
     const showOrigin    = isCustoms && (formCode === 'INVCFORM2' || formCode === 'INVCFORM9');
     const hideFooterBox = (formCode === 'INVCFORM6' && isCustoms);
 
-    // หน่วยน้ำหนักจากรายการแรก (เช่น lbs. หรือ kg.)
     const weightUnit = (items.length > 0 && items[0].uom_weight) ? items[0].uom_weight : 'kg.';
 
-    // กำหนดความกว้างคอลัมน์ (เปอร์เซ็นต์) ของแต่ละฟอร์ม
     let colWidths = ['5%', '55%', '11%', '11%', '8%', '10%'];
     if (formCode === 'INVCFORM4') {
         colWidths = ['5%', '45%', '12%', '8%', '10%', '9%', '11%'];
@@ -41,20 +40,20 @@ function renderInvoiceDocument(data, opts) {
 
     const fillerCellsHtml = colWidths.map(w => `<td style="width:${w};">&nbsp;</td>`).join('');
 
-    // 3. กำหนดจำนวนบรรทัดต่อหน้าแยกอิสระสำหรับแต่ละ FORM
+    // 3. จำนวนบรรทัดต่อหน้า (ปรับลดเล็กน้อยเพื่อรองรับพื้นที่ Pre-print 5.4 cm ด้านบน)
     const PAGE_CONFIG = {
-        'INVCFORM1': { normalPage: 16, lastPageWithSummary: 10 },
-        'INVCFORM2': { normalPage: showOrigin ? 10 : 14, lastPageWithSummary: showOrigin ? 6 : 8 },
-        'INVCFORM3': { normalPage: 16, lastPageWithSummary: 10 },
-        'INVCFORM4': { normalPage: 16, lastPageWithSummary: 11 },
-        'INVCFORM5': { normalPage: 13, lastPageWithSummary: 8 },
-        'INVCFORM6': { normalPage: 16, lastPageWithSummary: 12 },
-        'INVCFORM7': { normalPage: 22, lastPageWithSummary: 14 },
-        'INVCFORM8': { normalPage: 16, lastPageWithSummary: 10 },
-        'INVCFORM9': { normalPage: showOrigin ? 5 : 6,  lastPageWithSummary: showOrigin ? 2 : 3 }
+        'INVCFORM1': { normalPage: 10, lastPageWithSummary: 6 },
+        'INVCFORM2': { normalPage: showOrigin ? 8 : 12, lastPageWithSummary: showOrigin ? 5 : 7 },
+        'INVCFORM3': { normalPage: 14, lastPageWithSummary: 8 },
+        'INVCFORM4': { normalPage: 14, lastPageWithSummary: 9 },
+        'INVCFORM5': { normalPage: 11, lastPageWithSummary: 7 },
+        'INVCFORM6': { normalPage: 10, lastPageWithSummary: 6 },
+        'INVCFORM7': { normalPage: 20, lastPageWithSummary: 12 },
+        'INVCFORM8': { normalPage: 14, lastPageWithSummary: 8 },
+        'INVCFORM9': { normalPage: showOrigin ? 4 : 5, lastPageWithSummary: showOrigin ? 2 : 3 }
     };
 
-    const cfg = PAGE_CONFIG[formCode] || { normalPage: 15, lastPageWithSummary: 9 };
+    const cfg = PAGE_CONFIG[formCode] || { normalPage: 14, lastPageWithSummary: 8 };
     const maxNormal = cfg.normalPage;
     const maxLast   = hideFooterBox ? cfg.normalPage : cfg.lastPageWithSummary;
 
@@ -210,7 +209,7 @@ function renderInvoiceDocument(data, opts) {
             <th rowspan="2" style="width:9%;">PRICE</th>
             <th rowspan="2" style="width:11%;">AMOUNT</th>
         </tr>
-        <tr>
+        <tr class="inv-th-sub">
             <th style="width:8%;">Pcs.</th>
             <th style="width:10%;">${weightUnit}</th>
         </tr>`;
@@ -326,6 +325,15 @@ function renderInvoiceDocument(data, opts) {
             ${h.remarks.map(r => `<div style="padding-left:55px;">${r}</div>`).join('')}
         </div>` : '';
 
+    const guideHtml = showPreprintGuide ? `
+        <div class="inv-logo-guide">
+            <strong>MAT</strong>
+            <span>MEYER ALUMINIUM (THAILAND) CO., LTD.</span>
+            <span>(พื้นที่ Pre-print 5.4 cm — จะถูกซ่อนตอนสั่งพิมพ์จริง)</span>
+        </div>
+        <div class="inv-original-guide">ORIGINAL</div>
+    ` : '';
+
     // 7. วนลูปสร้างแต่ละหน้า
     let allPagesHtml = '';
     let lastEndCustomerPO = null;
@@ -336,7 +344,6 @@ function renderInvoiceDocument(data, opts) {
         const pageNoStr   = `Page ${pIdx + 1} of ${totalPages}`;
         let tbodyHtml     = '';
 
-        // Shipping Mark บนหัวตาราง (สำหรับ Form 2, 5, 6, 7, 8)
         if (['INVCFORM2', 'INVCFORM5', 'INVCFORM6', 'INVCFORM7', 'INVCFORM8'].includes(formCode) && h.shipping_marks.length > 0) {
             if (formCode === 'INVCFORM7' || formCode === 'INVCFORM8') {
                 tbodyHtml += `<tr><td colspan="${colCount}" style="padding:3px 4px;">SHIPPING MARK : ${h.shipping_marks.join(' ')}</td></tr>`;
@@ -346,12 +353,10 @@ function renderInvoiceDocument(data, opts) {
             }
         }
 
-        // วาดรายการสินค้าของหน้านั้นๆ
         pageObj.pageItems.forEach((it, idx) => {
             const globalIdx = pageObj.startIndex + idx;
             const rowNo = String(globalIdx + 1).padStart(3, '0');
 
-            // เงื่อนไขแสดง Shipping Mark รายกลุ่มเฉพาะ INVCFORM9
             if (formCode === 'INVCFORM9') {
                 const groupKey = it.end_customer_po || it.customer_part_no || String(globalIdx);
                 if (lastEndCustomerPO !== groupKey) {
@@ -425,6 +430,43 @@ function renderInvoiceDocument(data, opts) {
                     <td class="tr" style="${f7TopBorder} ${f7BottomBorder}">${fmtNumZero(it.invoice_price, 4)}</td>
                     <td class="tr" style="${f7TopBorder} ${f7BottomBorder}">${fmtNumZero(it.amount, 2)}</td>
                 </tr>`;
+            } else if (formCode === 'INVCFORM1') {
+                const customsCodeVal = (it.customs_code || it.hs_code || '').trim();
+                const customsCodeHtml = customsCodeVal
+                    ? `CUSTOMS CODE : ${customsCodeVal}`
+                    : '';
+
+                const poRef = (it.po_ref || it.end_customer_po || '').trim();
+                const poRefText = poRef ? `(${poRef}) ` : '';
+                const poNumText = it.po_no
+                    ? `P.O. NO. ${poRefText}${it.po_no}${it.po_item ? ' - ' + it.po_item : ''}`
+                    : (poRef ? `P.O. NO. (${poRef})` : '');
+
+                const partText = it.customer_part_no
+                    ? `CUST. PART NO. ${it.customer_part_no}`
+                    : '';
+
+                const leftWidth  = customsCodeVal ? '66%' : '100%';
+                const rightWidth = customsCodeVal ? '34%' : '0%';
+
+                tbodyHtml += `
+                <tr>
+                    <td class="tc">${rowNo}</td>
+                    <td>
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                            <div style="width:${leftWidth};"><b>${it.description}</b></div>
+                            ${customsCodeVal ? `<div style="width:${rightWidth}; text-align:left; white-space:nowrap;">${customsCodeHtml}</div>` : ''}
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-top:1px;">
+                            <div style="width:66%;">${poNumText}</div>
+                            <div style="width:34%; text-align:left; white-space:nowrap;">${partText}</div>
+                        </div>
+                    </td>
+                    <td class="tc">${fmtNum(it.package, 0)} ${it.uom}</td>
+                    <td class="tr">${fmtNumZero(it.net_weight, 2)}</td>
+                    <td class="tr">${fmtNumZero(it.invoice_price, priceDec)}</td>
+                    <td class="tr">${fmtNumZero(it.amount, 2)}</td>
+                </tr>`;
             } else {
                 const hasRowLine = (formCode === 'INVCFORM2' || formCode === 'INVCFORM9');
                 const itemBottomBorder = hasRowLine ? 'border-bottom:1px solid #000;' : '';
@@ -448,7 +490,6 @@ function renderInvoiceDocument(data, opts) {
             }
         });
 
-        // แถว TOTAL (แสดงเฉพาะหน้าที่เป็น showSummary)
         let totalRowHtml = '';
         if (showSummary && !hideFooterBox) {
             if (formCode === 'INVCFORM4') {
@@ -502,61 +543,63 @@ function renderInvoiceDocument(data, opts) {
             </table>` : '';
 
         allPagesHtml += `
-        <div class="inv-doc ${pageBreakClass}">
-            <div class="inv-top-section">
-                <div class="inv-title-block">
-                    <div class="inv-title-en">${docTitle}</div>
-                    <div class="inv-title-th">ใบแจ้งหนี้ / ใบกำกับภาษี</div>
-                </div>
-
-                <div class="inv-meta-wrap">
+        <div class="inv-page ${pageBreakClass}">
+            <div class="inv-body-frame">
+                <div class="inv-preprint-header">
+                    ${guideHtml}
+                    <div class="inv-title-block">
+                        <div class="inv-title-en">${docTitle}</div>
+                        <div class="inv-title-th">ใบแจ้งหนี้ / ใบกำกับภาษี</div>
+                    </div>
                     <table class="inv-meta-table">
-                        <tr><td style="width:110px;"><b>INVOICE NO.</b></td><td>: <b>${h.invoice_no}</b></td></tr>
+                        <tr><td style="width:98px;"><b>INVOICE NO.</b></td><td>: <b>${h.invoice_no}</b></td></tr>
                         <tr><td>INVOICE DATE</td><td>: ${h.invoice_date}</td></tr>
                         <tr><td>PAGE NO.</td><td>: ${pageNoStr}</td></tr>
                         <tr><td>MATERIAL IN</td><td>: ${h.material_in}</td></tr>
                     </table>
                 </div>
 
-                ${partyAndLogisticHtml}
-            </div>
+                <div class="inv-top-section">
+                    ${partyAndLogisticHtml}
+                </div>
 
-            <div class="${expandItemsTable ? 'inv-middle-expand' : 'inv-middle-compact'}">
-                <table class="inv-items-table">
-                    <thead>${theadHtml}</thead>
-                    <tbody>
-                        ${tbodyHtml}
-                        ${totalRowHtml}
-                    </tbody>
-                </table>
-                ${verticalFillerTable}
-            </div>
+                <div class="${expandItemsTable ? 'inv-middle-expand' : 'inv-middle-compact'}">
+                    <table class="inv-items-table">
+                        <thead>${theadHtml}</thead>
+                        <tbody>
+                            ${tbodyHtml}
+                            ${totalRowHtml}
+                        </tbody>
+                    </table>
+                    ${verticalFillerTable}
+                </div>
 
-            ${(showSummary && !hideFooterBox) ? `
-            <div class="inv-summary-remark-wrap">
-                ${summaryBlockHtml}
-                ${remarkSection}
-            </div>` : ''}
+                ${(showSummary && !hideFooterBox) ? `
+                <div class="inv-summary-remark-wrap">
+                    ${summaryBlockHtml}
+                    ${remarkSection}
+                </div>` : ''}
 
-            <div class="inv-bottom-section">
-                <div class="inv-cert-box">
-                    <div class="inv-cert-inner">CERTIFICATION</div>
-                    <div class="inv-sig-grid">
-                        <div class="inv-sig-col">
-                            <div>DELIVERED BY ...........................................</div>
-                            <div style="margin-top:8px;">DATE ......................................</div>
+                <div class="inv-bottom-section">
+                    <div class="inv-cert-box">
+                        <div class="inv-cert-inner">CERTIFICATION</div>
+                        <div class="inv-sig-grid">
+                            <div class="inv-sig-col">
+                                <div>DELIVERED BY ..................................</div>
+                                <div style="margin-top:8px;">DATE ..................................</div>
+                            </div>
+                            <div class="inv-sig-col">
+                                <div>RECEIVED BY ...................................</div>
+                                <div style="margin-top:8px;">DATE ..................................</div>
+                            </div>
+                            <div class="inv-sig-col">
+                                <div>AUTHORIZED SIGNATURE .......................</div>
+                                <div style="margin-top:8px;">DATE ..................................</div>
+                            </div>
                         </div>
-                        <div class="inv-sig-col">
-                            <div>RECEIVED BY ............................................</div>
-                            <div style="margin-top:8px;">DATE ......................................</div>
-                        </div>
-                        <div class="inv-sig-col">
-                            <div>AUTHORIZED SIGNATURE ....................................</div>
-                            <div style="margin-top:8px;">DATE ......................................</div>
-                        </div>
+                        <div class="inv-bottom-origin">${originFooterText}</div>
+                        <div class="inv-bottom-cert">WE HEREBY CERTIFY THAT THIS INVOICE IS TRUE AND CORRECT AND IS THE ONLY ONE ISSUED FOR MERCHANDISE LISTED ABOVE</div>
                     </div>
-                    <div class="inv-bottom-origin">${originFooterText}</div>
-                    <div class="inv-bottom-cert">WE HEREBY CERTIFY THAT THIS INVOICE IS TRUE AND CORRECT AND IS THE ONLY ONE ISSUED FOR MERCHANDISE LISTED ABOVE</div>
                 </div>
             </div>
         </div>`;
@@ -564,82 +607,183 @@ function renderInvoiceDocument(data, opts) {
 
     return `
     <style>
-        .inv-doc { 
-            font-family: 'Tahoma', 'Arial', sans-serif; 
-            font-size: 10.5px; 
-            color: #000; 
-            line-height: 1.28; 
-            width: 100%; 
-            min-height: 274mm;
+        .inv-page {
+            box-sizing: border-box;
+            position: relative;
+            width: 210mm;
+            height: 279.4mm;          /* 11 นิ้วพอดีกระดาษต่อเนื่อง เหมือน Packing List */
+            padding: 8mm 4mm 4mm 4mm; /* เว้นขอบบน 8mm กันเครื่อง Dot Matrix ตัดกรอบบน */
+            overflow: hidden;
+            background: #fff;
+            font-family: 'Arial', 'Tahoma', sans-serif;
+            font-size: 10.2px;
+            color: #000;
+            line-height: 1.25;
+        }
+        .inv-page-break {
+            page-break-after: always;
+            break-after: page;
+        }
+
+        /* กรอบสี่เหลี่ยมสีดำใหญ่ ครอบตั้งแต่หัวกระดาษลงไปถึงท้ายหน้า */
+        .inv-body-frame {
+            border: 1.5px solid #000;
+            box-sizing: border-box;
+            width: 100%;
+            height: 260mm;
             display: flex;
             flex-direction: column;
-            padding-right: 2px; 
-            box-sizing: border-box; 
         }
-        .inv-page-break { 
-            page-break-after: always; 
-            break-after: page; 
-            margin-bottom: 30px; 
-            padding-bottom: 10px; 
-            border-bottom: 2px dashed #cbd5e1; 
+
+        /* โซน Pre-print ด้านบน (48mm + padding-top 8mm = 56mm) */
+        .inv-preprint-header {
+            position: relative;
+            width: 100%;
+            height: 48mm;
+            flex: 0 0 auto;
+            box-sizing: border-box;
         }
-        @media print {
-            .inv-doc { 
-                height: 274mm; 
-                min-height: 274mm;
-                max-height: 274mm;
-                overflow: hidden;
-            }
-            .inv-page-break { 
-                margin-bottom: 0; 
-                padding-bottom: 0; 
-                border-bottom: none; 
-            }
+        .inv-logo-guide {
+            position: absolute;
+            top: 2mm;
+            left: 2mm;
+            width: 95mm;
+            height: 44mm;
+            border: 1px dashed #94a3b8;
+            background: rgba(241, 245, 249, 0.55);
+            color: #64748b;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding-left: 8mm;
+            box-sizing: border-box;
+            pointer-events: none;
         }
-        
+        .inv-logo-guide strong { font-size: 20px; color: #475569; letter-spacing: 1px; }
+        .inv-logo-guide span { font-size: 9px; line-height: 1.35; }
+
+        .inv-original-guide {
+            position: absolute;
+            top: 10mm;
+            right: 14mm;
+            font-size: 10px;
+            font-weight: bold;
+            color: #94a3b8;
+            border: 1px dashed #cbd5e1;
+            padding: 1px 6px;
+        }
+
+        .inv-title-block {
+            position: absolute;
+            top: 7mm;
+            left: 0;
+            right: 0;
+            text-align: center;
+        }
+        .inv-title-en { font-size: 17px; font-weight: bold; letter-spacing: 0.6px; }
+        .inv-title-th { font-size: 12.5px; font-weight: bold; margin-top: 2px; }
+
+        .inv-meta-table {
+            position: absolute;
+            bottom: 3mm;
+            right: 2mm;
+            width: 76mm;
+            border-collapse: collapse;
+            font-size: 10.5px;
+        }
+        .inv-meta-table td { padding: 1px 2px; vertical-align: top; }
+
         .inv-top-section { flex: 0 0 auto; }
         .inv-middle-expand { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
         .inv-middle-compact { flex: 0 0 auto; }
         .inv-summary-remark-wrap { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
         .inv-bottom-section { flex: 0 0 auto; }
 
-        .inv-title-block { text-align: center; margin-bottom: 4px; }
-        .inv-title-en { font-size: 18px; font-weight: bold; letter-spacing: 0.5px; }
-        .inv-title-th { font-size: 13px; font-weight: bold; }
-        .inv-meta-wrap { display: flex; justify-content: flex-end; margin-bottom: 4px; }
-        .inv-meta-table { width: 260px; font-size: 10.5px; }
-        .inv-meta-table td { padding: 1px 2px; }
-        
         .inv-box-table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-bottom: 0; }
-        .inv-box-table td { border: 1px solid #000; padding: 3px 6px; word-wrap: break-word; }
+        .inv-box-table td { border: 1px solid #000; border-left: none; border-right: none; padding: 3px 6px; word-wrap: break-word; }
+        .inv-box-table td + td { border-left: 1px solid #000; }
         .inv-field-row { margin-bottom: 1.5px; }
-        .lbl-w  { display: inline-block; width: 95px; }
-        .lbl-w2 { display: inline-block; width: 130px; }
-        
-        .inv-items-table { flex: 0 0 auto; width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 0; }
-        .inv-items-table th { border: 1px solid #000; padding: 3px 4px; text-align: center; font-weight: bold; background: #fff; }
-        .inv-items-table td { border-left: 1px solid #000; border-right: 1px solid #000; padding: 2.5px 5px; vertical-align: top; word-wrap: break-word; }
-        .inv-items-table tr.f5-row td { padding: 2px 4px; }
-        .inv-items-table tr.bold-row td { border-top: 1px solid #000; border-bottom: 1px solid #000; font-weight: bold; }
+        .lbl-w  { display: inline-block; width: 92px; }
+        .lbl-w2 { display: inline-block; width: 128px; }
+
+        .inv-items-table { flex: 0 0 auto; width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; margin-top: 0; }
+        .inv-items-table th {
+            border-top: 1.5px solid #000;
+            border-bottom: 1.5px solid #000;
+            border-right: 1px solid #000;
+            padding: 4px 3px;
+            text-align: center;
+            font-weight: bold;
+            background: #fff;
+            font-size: 9.2px;
+        }
+        /* เอาเฉพาะเส้นขอบขวาของคอลัมน์สุดท้ายในแถวแรกออก (ไม่ไปโดนคอลัมน์ lbs. ในแถวที่ 2 ของ INVCFORM4) */
+        .inv-items-table thead tr:first-child th:last-child {
+            border-right: none;
+        }
+        /* แถวที่ 2 ของหัวตาราง INVCFORM4 (Pcs. / lbs.) ไม่ต้องมี border-top ซ้ำกับเส้นใต้ QUANTITY */
+        .inv-items-table thead tr.inv-th-sub th {
+            border-top: none !important;
+            border-bottom: 1.5px solid #000;
+            border-right: 1px solid #000;
+        }
+
+        .inv-items-table td {
+            border-right: 1px solid #000;
+            padding: 2.5px 4px;
+            vertical-align: top;
+            word-wrap: break-word;
+            font-size: 9.6px;
+        }
+        .inv-items-table td:last-child { border-right: none; }
+        .inv-items-table tr.f5-row td { padding: 2px 3px; }
+        .inv-items-table tr.bold-row td { border-top: 1.5px solid #000; border-bottom: 1.5px solid #000; font-weight: bold; }
 
         .inv-filler-table { flex: 1 1 auto; width: 100%; height: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 0; border-bottom: 1px solid #000; }
-        .inv-filler-table td { border-left: 1px solid #000; border-right: 1px solid #000; padding: 0; }
-        
-        .inv-summary-table { flex: 0 0 auto; width: 100%; table-layout: fixed; border-collapse: collapse; border-left: 1px solid #000; border-right: 1px solid #000; border-bottom: 1px solid #000; border-top: 1px solid #000; }
-        .inv-summary-table td { padding: 1.5px 6px; }
+        .inv-filler-table td { border-right: 1px solid #000; padding: 0; }
+        .inv-filler-table td:last-child { border-right: none; }
+
+        .inv-summary-table { flex: 0 0 auto; width: 100%; table-layout: fixed; border-collapse: collapse; border-bottom: 1px solid #000; border-top: 1px solid #000; }
+        .inv-summary-table td { padding: 1.5px 6px; font-size: 9.8px; }
         .inv-summary-table tr.top-line td { border-top: 1px solid #000; border-bottom: 1px solid #000; }
         .inv-summary-table tr.bold-row td { font-weight: bold; }
         .double-underline { border-bottom: 3px double #000; }
-        
-        .inv-remark-box { flex: 1 1 auto; width: 100%; box-sizing: border-box; border: 1px solid #000; border-top: none; min-height: 40px; padding: 4px 6px; }
-        
-        .inv-cert-box { width: 100%; box-sizing: border-box; border: 1px solid #000; border-top: none; padding: 4px 0 3px 0; page-break-inside: avoid; }
-        .inv-cert-inner { padding: 0 6px; }
-        .inv-sig-grid { display: flex; justify-content: space-between; margin-top: 20px; text-align: center; padding: 0 6px; }
-        .inv-sig-col { width: 31%; }
-        .inv-bottom-origin { width: 100%; text-align: center; border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 2.5px 0; margin-top: 5px; font-weight: bold; box-sizing: border-box; }
-        .inv-bottom-cert { text-align: center; font-size: 9.5px; padding: 2.5px 6px 0 6px; }
+
+        .inv-remark-box { flex: 1 1 auto; width: 100%; box-sizing: border-box; min-height: 36px; padding: 4px 6px; font-size: 9.5px; }
+
+        .inv-cert-box { width: 100%; box-sizing: border-box; border-top: 1px solid #000; padding: 4px 0 3px 0; page-break-inside: avoid; }
+        .inv-cert-inner { padding: 0 6px; font-size: 9.5px; }
+        .inv-sig-grid { display: flex; justify-content: space-between; margin-top: 18px; text-align: center; padding: 0 6px; font-size: 9.2px; }
+        .inv-sig-col { width: 32%; white-space: nowrap; }
+        .inv-bottom-origin { width: 100%; text-align: center; border-top: 1px solid #000; border-bottom: 1px solid #000; padding: 2.5px 0; margin-top: 5px; font-weight: bold; font-size: 9.6px; box-sizing: border-box; }
+        .inv-bottom-cert { text-align: center; font-size: 8.8px; padding: 2.5px 6px 0 6px; }
         .tc { text-align: center; } .tr { text-align: right; }
+
+        @media screen {
+            .inv-page-break {
+                margin-bottom: 28px;
+                border-bottom: 2px dashed #cbd5e1;
+            }
+        }
+        @media print {
+            .inv-logo-guide, .inv-original-guide {
+                display: none !important;
+            }
+            .inv-page {
+                height: 279.4mm;
+                margin-bottom: 0;
+            }
+            .inv-body-frame {
+                border: 1.5px solid #000;
+                height: 260mm;
+            }
+            .inv-page-break {
+                page-break-after: always;
+                break-after: page;
+                margin-bottom: 0;
+                border-bottom: none;
+            }
+        }
     </style>
 
     ${allPagesHtml}`;

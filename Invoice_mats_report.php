@@ -14,17 +14,21 @@ $folder_func = isset($_SESSION['FUNC']) ? htmlspecialchars($_SESSION['FUNC'], EN
 <html lang="th">
 <head>
     <meta charset="UTF-8">
-    <title>Meyer Aluminium - Invoice Generator</title>
+    <title>Meyer Aluminium - Invoice Generator (Dot Matrix Pre-print)</title>
     <?php include 'include/header.php'; ?>
     <link href="assets-graph/styles.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
     <style>
+        :root {
+            --offset-top: 0mm;
+            --offset-left: 0mm;
+        }
         body { font-family: 'Segoe UI', 'Tahoma', 'Sarabun', sans-serif; background-color: #f1f5f9; color: #1e293b; }
         .inv-control-card { background: #fff; border-radius: 14px; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); margin-bottom: 24px; overflow: hidden; }
         .inv-card-header { background: linear-gradient(to right, #f8fafc, #fff); padding: 14px 24px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
         .inv-card-title { font-size: 15px; font-weight: 700; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px; }
-        .inv-card-badge { font-size: 11.5px; font-weight: 600; color: #059669; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 3px 10px; border-radius: 20px; }
+        .inv-card-badge { font-size: 11.5px; font-weight: 600; color: #0369a1; background: #e0f2fe; border: 1px solid #7dd3fc; padding: 3px 10px; border-radius: 20px; }
         .inv-card-body { padding: 20px 24px; }
         .form-label-modern { font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 6px; display: block; text-transform: uppercase; }
         .form-control-modern { width: 100%; height: 40px; padding: 6px 12px; font-size: 13.5px; font-weight: 600; color: #0f172a; border: 1.5px solid #cbd5e1; border-radius: 8px; background-color: #f8fafc; }
@@ -36,30 +40,65 @@ $folder_func = isset($_SESSION['FUNC']) ? htmlspecialchars($_SESSION['FUNC'], EN
         .btn-modern-excel { height: 36px; padding: 0 14px; font-size: 12.5px; background: #fff; color: #15803d; border: 1.5px solid #bbf7d0; }
         .inv-options-bar { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 12px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
         .option-pill { display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #cbd5e1; padding: 5px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; margin: 0; }
+        .offset-group { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: #334155; }
+        .offset-input { width: 64px; height: 32px; padding: 2px 6px; font-size: 12.5px; border: 1px solid #cbd5e1; border-radius: 6px; text-align: right; }
         .preview-scroll-wrapper { width: 100%; overflow-x: auto; padding-bottom: 20px; display: flex; justify-content: center; }
-        .a4-portrait-sheet { width: 210mm; min-height: 297mm; background: #fff; padding: 10mm; box-shadow: 0 10px 25px rgba(0,0,0,0.08); box-sizing: border-box; }
+
+        /* ขนาดกระดาษต่อเนื่อง 9.5 x 11 นิ้ว (พื้นที่พิมพ์จริง 210mm x 279.4mm) */
+        .dot-preprint-sheet {
+            width: 210mm;
+            min-height: 279.4mm;
+            background: #fff;
+            padding: 0;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+            box-sizing: border-box;
+            color: #000;
+            position: relative;
+        }
         .empty-state-box { width: 100%; background: #fff; border: 2px dashed #cbd5e1; border-radius: 14px; text-align: center; color: #64748b; padding: 80px 20px; }
 
         @media print {
-            @page { size: A4 portrait; margin: 8mm 10mm; }
-            body { background: #fff !important; margin: 0; padding: 0; }
+            @page {
+                size: 210mm 279.4mm; /* พื้นที่พิมพ์จริง 21 cm x 11 inch เหมือน Packing List */
+                margin: 0mm;
+            }
+            html, body {
+                width: 210mm;
+                background: #fff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
             .no-print, .sidebar, .navbar, .footer { display: none !important; }
-            .main-panel, .content, .container-fluid { width: 100% !important; margin: 0 !important; padding: 0 !important; float: none !important; }
+            .main-panel, .content, .container-fluid {
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                float: none !important;
+            }
             .preview-scroll-wrapper { overflow: visible; padding: 0; display: block; }
-            .a4-portrait-sheet { width: 100%; min-height: auto; box-shadow: none; padding: 0; margin: 0; }
+            .dot-preprint-sheet {
+                width: 210mm;
+                min-height: auto;
+                box-shadow: none;
+                padding: 0;
+                margin: 0;
+                transform: translate(var(--offset-left), var(--offset-top));
+            }
         }
     </style>
 </head>
 <body>
 <div class="wrapper">
-    <?php $menu = 'mats'; ?>
+    <?php $menu = 'f_data'; ?>
     <div class="no-print"><?php include 'include/'.$folder_func.'/navigation.php'; ?></div>
 
     <div class="main-panel">
         <nav class="navbar navbar-default navbar-fixed no-print">
             <div class="container-fluid">
                 <div class="navbar-header">
-                    <a class="navbar-brand" href="#">ระบบออกใบแจ้งหนี้ / ใบกำกับภาษี (Invoice)</a>
+                    <a class="navbar-brand" href="#">ระบบออกใบแจ้งหนี้ / ใบกำกับภาษี (Invoice - Dot Matrix)</a>
                 </div>
                 <?php include 'include/navbar.php'; ?>
             </div>
@@ -69,15 +108,15 @@ $folder_func = isset($_SESSION['FUNC']) ? htmlspecialchars($_SESSION['FUNC'], EN
             <div class="container-fluid">
                 <div class="inv-control-card no-print">
                     <div class="inv-card-header">
-                        <h4 class="inv-card-title">ตั้งค่าและพิมพ์เอกสาร Invoice</h4>
-                        <span class="inv-card-badge">A4 Portrait Format</span>
+                        <h4 class="inv-card-title">ตั้งค่าและพิมพ์เอกสาร Invoice (กระดาษต่อเนื่อง Pre-print)</h4>
+                        <span class="inv-card-badge">Dot Matrix 21 x 27.9 cm (Header 5.4 cm)</span>
                     </div>
 
                     <div class="inv-card-body">
                         <div class="row">
                             <div class="col-md-3 col-sm-6" style="margin-bottom: 10px;">
                                 <label class="form-label-modern">Invoice No.</label>
-                                <input type="text" id="txtCode" class="form-control-modern input-highlight" style="text-transform: uppercase;" placeholder="เช่น MAT-E-260231">
+                                <input type="text" id="txtCode" class="form-control-modern input-highlight" style="text-transform: uppercase;" placeholder="เช่น MAT-E-260276">
                                 <input type="hidden" id="txtSpecialInvoice" value="">
                                 <div id="haitiBadgeArea" style="display:none; margin-top: 6px;">
                                     <span style="display:inline-flex; align-items:center; gap:6px; background:#fef3c7; color:#92400e; border:1px solid #f59e0b; padding:3px 9px; border-radius:6px; font-size:11.5px; font-weight:600;">
@@ -112,7 +151,7 @@ $folder_func = isset($_SESSION['FUNC']) ? htmlspecialchars($_SESSION['FUNC'], EN
 
                             <div class="col-md-2 col-sm-6" style="padding-top: 23px; display: flex; gap: 8px;">
                                 <button type="button" class="btn-modern btn-modern-primary" style="flex:1;" onclick="resetAndLoad()">ดึงข้อมูล</button>
-                                <button type="button" class="btn-modern btn-modern-success" style="flex:1;" onclick="window.print()">พิมพ์ PDF</button>
+                                <button type="button" class="btn-modern btn-modern-success" style="flex:1;" onclick="window.print()">พิมพ์ Dot Matrix</button>
                             </div>
                         </div>
                     </div>
@@ -124,7 +163,18 @@ $folder_func = isset($_SESSION['FUNC']) ? htmlspecialchars($_SESSION['FUNC'], EN
                                 <span>Without Insurance (ไม่แสดงค่าประกันภัย)</span>
                             </label>
                         </div>
-                        <div>
+                        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:14px;">
+                            <div class="offset-group">
+                                <label style="margin:0; cursor:pointer;">
+                                    <input type="checkbox" id="chkPreprintGuide" checked onchange="renderSelectedInvoice()"> แสดงพื้นที่โลโก้ MAT (เฉพาะบนจอ)
+                                </label>
+                            </div>
+                            <div class="offset-group">
+                                <span>ขยับบน/ล่าง(mm):</span>
+                                <input type="number" id="numOffsetTop" class="offset-input" value="0" step="1" onchange="applyPrintOffset()">
+                                <span>ซ้าย/ขวา(mm):</span>
+                                <input type="number" id="numOffsetLeft" class="offset-input" value="0" step="1" onchange="applyPrintOffset()">
+                            </div>
                             <button type="button" class="btn-modern btn-modern-excel" onclick="exportInvoiceExcel()">Export Excel</button>
                         </div>
                     </div>
@@ -150,10 +200,17 @@ document.getElementById('txtCode').addEventListener('keypress', function(e) {
     if (e.key === 'Enter') { e.preventDefault(); resetAndLoad(); }
 });
 
+function applyPrintOffset() {
+    const topMm = parseFloat(document.getElementById('numOffsetTop').value) || 0;
+    const leftMm = parseFloat(document.getElementById('numOffsetLeft').value) || 0;
+    document.documentElement.style.setProperty('--offset-top', `${topMm}mm`);
+    document.documentElement.style.setProperty('--offset-left', `${leftMm}mm`);
+}
+
 function onTemplateChange() {
     const tpl = document.getElementById('cmbTemplate').value;
     document.getElementById('lblWithoutInsurance').style.display = (tpl === 'INVCFORM1') ? 'inline-flex' : 'none';
-    if (currentInvoiceData) loadInvoice(); // โหลดใหม่กรณีเปลี่ยนไป Form 5 หรือ Form 9 ที่ Query ต่างกัน
+    if (currentInvoiceData) loadInvoice();
 }
 
 function resetAndLoad() {
@@ -226,10 +283,11 @@ function renderSelectedInvoice() {
     const options = {
         formCode: document.getElementById('cmbTemplate').value,
         docType: document.getElementById('cmbDocType').value,
-        withoutInsurance: document.getElementById('chkWithoutInsurance').checked
+        withoutInsurance: document.getElementById('chkWithoutInsurance').checked,
+        showPreprintGuide: document.getElementById('chkPreprintGuide')?.checked ?? true
     };
     const area = document.getElementById('printArea');
-    area.className = 'a4-portrait-sheet';
+    area.className = 'dot-preprint-sheet';
     area.innerHTML = renderInvoiceDocument(currentInvoiceData, options);
 }
 

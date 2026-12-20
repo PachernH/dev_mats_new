@@ -27,7 +27,7 @@ $selectByMap = [
 $selectBy = $selectByMap[$formCode] ?? 'INVOICE';
 
 try {
-    // 1. สร้าง SQL Query หลักตาม Mode (รวมข้อมูล INVCPRCS1, INVCPRCS2, INVCPRCS3, CSSPMSTR1, BOOKSHIP1, BOOKSHIP2, CSTMORDR1)
+    // 1. สร้าง SQL Query หลักตาม Mode ให้ตรงกับ mc1 (VB6)
     if ($selectBy === 'INVOICE' || $selectBy === 'CONTAINER') {
         $whereField = ($selectBy === 'CONTAINER') ? 'C.CONTAINER_NO = :code' : 'A.INVOICE_NO = :code';
         $sql = "
@@ -62,7 +62,7 @@ try {
             LEFT JOIN BOOKSHIP1 AS BS ON A.BOOK_NO = BS.BOOK_NO
             LEFT JOIN CSTMORDR1 AS SO ON C.SALEORDER_NO = SO.SALEORDER_NO
             WHERE {$whereField}
-            ORDER BY B.INVOICE_ITEM ASC, C.SKID_NO ASC, C.PRODUCT_NO ASC
+            ORDER BY B.INVOICE_ITEM ASC, C.SKID_NO ASC
         ";
     } else {
         // Mode: MAB, REFERENCE, POMAL, POMAL-MAB
@@ -115,15 +115,16 @@ try {
     $first = $rows[0];
     $customerId = trim($first['CSTMSPPL_ID'] ?? '');
 
-    // จัดการเลขที่ Invoice กรณีลูกค้า HAITI
+    // จัดการเลขที่ Invoice กรณีลูกค้า HAITI (เฉพาะกลุ่ม PKLTFORM2 ใน VB6: 3, 4, 5, 6, 8, 9)
     $displayInvoiceNo = trim($first['INVOICE_NO'] ?? '');
-    if ($customerId === 'HAITI' && $specialInv !== '') {
+    $haitiAllowedForms = ['PKLTFORM3', 'PKLTFORM4', 'PKLTFORM5', 'PKLTFORM6', 'PKLTFORM8', 'PKLTFORM9'];
+    if ($customerId === 'HAITI' && $specialInv !== '' && in_array($formCode, $haitiAllowedForms, true)) {
         $displayInvoiceNo = $specialInv;
     }
 
     $invDate = !empty($first['INVOICE_DATE']) ? date('F d, Y', strtotime($first['INVOICE_DATE'])) : '';
 
-    // Shipping Mark จาก BOOKSHIP1 (สำหรับกลุ่ม INVOICE/CONTAINER) และ INVCPRCS1 (สำหรับกลุ่ม MAB/POMAL)
+    // Shipping Mark ตาม VB6 (ไม่มี Fallback ข้ามตาราง)
     $bshMarks = array_values(array_filter([
         trim($first['BSH1_SHIPPINGMARK'] ?? ''),
         trim($first['BSH1_SHIPPINGMARK1'] ?? ''),
@@ -146,9 +147,7 @@ try {
         trim($first['INV1_SHIPPINGMARK7'] ?? '')
     ], fn($v) => $v !== ''));
 
-    $shippingMarks = ($selectBy === 'INVOICE' || $selectBy === 'CONTAINER')
-        ? (!empty($bshMarks) ? $bshMarks : $invMarks)
-        : (!empty($invMarks) ? $invMarks : $bshMarks);
+    $shippingMarks = ($selectBy === 'INVOICE' || $selectBy === 'CONTAINER') ? $bshMarks : $invMarks;
 
     $remarks = array_values(array_filter([
         trim($first['INV1_REMARK1'] ?? ''),
@@ -182,7 +181,7 @@ try {
         }
 
         // หา Coil No. อ้างอิงเพื่อดึง Origin Remark
-        $coilLookup = ($prodId === 'CO') ? $prodNo : (in_array($prodId, ['CC', 'SH', 'NC']) ? trim($r['COIL_NO'] ?? '') : '');
+        $coilLookup = ($prodId === 'CO') ? $prodNo : (in_array($prodId, ['CC', 'SH', 'NC'], true) ? trim($r['COIL_NO'] ?? '') : '');
         $originRemark = '';
         if ($coilLookup !== '') {
             $stmtCoil->execute([':coil' => $coilLookup]);
@@ -212,13 +211,13 @@ try {
             }
         }
 
-        // Product Reference (เฉพาะ Mode REFERENCE / PKLTFORM4)
+        // Product Reference (เฉพาะ Mode REFERENCE / PKLTFORM4) - ไม่มี Fallback ตาม VB6
         $displayProdNo = $prodNo;
         if ($selectBy === 'REFERENCE') {
+            $displayProdNo = '';
             $stmtRef->execute([':prod' => $prodNo]);
             if ($refRow = $stmtRef->fetch(PDO::FETCH_ASSOC)) {
-                $refVal = trim($refRow['PRODUCT_REFERENCE'] ?? '');
-                if ($refVal !== '') $displayProdNo = $refVal;
+                $displayProdNo = trim($refRow['PRODUCT_REFERENCE'] ?? '');
             }
         }
 
@@ -229,7 +228,7 @@ try {
             $currentInv2SkidNo = trim($r['INV2_SKIDNO'] ?? '');
         }
 
-        // คำนวณขนาดและปริมาตร (CBM)
+        // คำนวณขนาดและปริมาตร (CBM) เก็บ 4 ตำแหน่ง เพื่อให้กลุ่ม A แสดง 4 ตำแหน่ง และกลุ่ม B/C แสดง 3 ตำแหน่ง
         $thk = round((float)($r['IN3U_THICKNESS'] ?? 0), 3);
         $wid = round((float)($r['IN3U_WIDTH'] ?? 0), 3);
         $len = round((float)($r['IN3U_LENGTH'] ?? 0), 3);
@@ -241,7 +240,7 @@ try {
         $dimW = (float)($r['INV3_DIMENSIONWIDTH'] ?? 0);
         $dimL = (float)($r['INV3_DIMENSIONLENGTH'] ?? 0);
         $dimH = (float)($r['INV3_DIMENSIONHIGH'] ?? 0);
-        $cubicMeter = round(($dimW * $dimL * $dimH) / 1000000000, 3);
+        $cubicMeter = round(($dimW * $dimL * $dimH) / 1000000000, 4);
 
         $uDimW = (int)round((float)($r['IN3U_DIMENSIONWIDTH'] ?? 0));
         $uDimL = (int)round((float)($r['IN3U_DIMENSIONLENGTH'] ?? 0));
@@ -257,7 +256,7 @@ try {
         $sealNo   = trim($r['SEAL_NO'] ?? '');
         $poNo     = trim($r['INV2_PONO'] ?? '');
 
-        if ($poNo !== '' && !in_array($poNo, $poList)) {
+        if ($poNo !== '' && !in_array($poNo, $poList, true)) {
             $poList[] = $poNo;
         }
 
@@ -278,7 +277,7 @@ try {
         $containerSummary[$contKey]['gross_weight'] += $grossWt;
         $containerSummary[$contKey]['net_weight']   += $netWt;
         $containerSummary[$contKey]['net_piece']    += $netPiece;
-        $containerSummary[$contKey]['cubic_meter']  = round($containerSummary[$contKey]['cubic_meter'] + $cubicMeter, 3);
+        $containerSummary[$contKey]['cubic_meter']  = round($containerSummary[$contKey]['cubic_meter'] + $cubicMeter, 4);
 
         $items[] = [
             'invoice_item'         => trim($r['INVOICE_ITEM'] ?? ''),

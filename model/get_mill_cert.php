@@ -64,7 +64,6 @@ try {
             $specialInvoice = $codeId;
             $codeId = $foundInternalInv;
         } else {
-            // แจ้งให้หน้าเว็บถามเลข Invoice ภายใน (MAT-E-xxxxxx) เพื่อใช้อ้างอิงดึงข้อมูล
             echo json_encode([
                 "status" => "require_internal_code",
                 "special_invoice" => $codeId,
@@ -76,11 +75,11 @@ try {
 
     $isPrePack = (substr($codeId, 0, 6) === "MAT-PP");
 
-// 1. ดึงรายการสินค้าหลัก (เพิ่ม LEFT JOIN INVCPRCS2 เพื่อดึง INV2_ENDCUSTOMERPO)
+    // 1. ดึงรายการสินค้าหลัก (ปรับให้ Join CSTMORDR2 เพื่อดึง CTM2_ENDCUSTOMERPO ให้ตรงกับ VB)
     if ($isPrePack) {
         $sql = "SELECT A.PREPACK_NO, A.PRODUCT_NO, A.CSTMSPPL_ID, A.CTM2_PONO, A.CTM2_CUSTOMERPARTNO, A.NET_WEIGHT,
                        B.COIL_NO, B.LINE_PROCESS, B.PRODUCT_ID, B.ALLOY, B.TEMPER, B.THICKNESS, B.WIDTH, B.LENGTH,
-                       B.CRSH_UOMDIMENSION, B.SALEORDER_NO, '' AS INV3_MATERIALIN, '' AS INV2_ENDCUSTOMERPO
+                       B.CRSH_UOMDIMENSION, B.SALEORDER_NO, '' AS INV3_MATERIALIN, '' AS CTM2_ENDCUSTOMERPO
                 FROM PREPCKNG2 AS A
                 INNER JOIN CRSHPROD1 AS B ON B.PRODUCT_NO = A.PRODUCT_NO
                 WHERE A.PREPACK_NO = :code
@@ -89,10 +88,10 @@ try {
         $sql = "SELECT A.INVOICE_NO, A.INVOICE_ITEM, A.SKID_NO, A.PRODUCT_NO, A.INV3_MATERIALIN, A.COIL_NO, A.CSTMSPPL_ID,
                        A.INV3_PONO, A.INV3_CUSTOMERPARTNO, A.IN3U_NETWEIGHT, A.PRODUCT_ID, A.ALLOY, A.TEMPER,
                        A.IN3U_THICKNESS, A.IN3U_WIDTH, A.IN3U_LENGTH, A.IN3U_UOMDIMENSION, A.THICKNESS, A.WIDTH,
-                       A.LENGTH, B.LINE_PROCESS, B.SALEORDER_NO, D.INV2_ENDCUSTOMERPO
+                       A.LENGTH, B.LINE_PROCESS, B.SALEORDER_NO, C.CTM2_ENDCUSTOMERPO
                 FROM INVCPRCS3 AS A
                 INNER JOIN PACKPROD1 AS B ON B.PRODUCT_NO = A.PRODUCT_NO
-                LEFT JOIN INVCPRCS2 AS D ON A.INVOICE_NO = D.INVOICE_NO AND A.INVOICE_ITEM = D.INVOICE_ITEM
+                LEFT JOIN CSTMORDR2 AS C ON A.SALEORDER_NO = C.SALEORDER_NO AND A.SALEORDER_ITEM = C.SALEORDER_ITEM
                 WHERE A.INVOICE_NO = :code
                 ORDER BY A.INVOICE_ITEM ASC";
     }
@@ -184,11 +183,11 @@ try {
         $stmtCoil->execute([':coil_no' => $targetCoil]);
         $coilRow = $stmtCoil->fetch();
 
-        $supplier = $coilRow ? cleanStr($coilRow['SUPPLIER_ID']) : "";
-        $primarySmelt = $coilRow ? cleanStr($coilRow['PRIMARY_SMELT']) : "";
+        $supplier       = $coilRow ? cleanStr($coilRow['SUPPLIER_ID']) : "";
+        $primarySmelt   = $coilRow ? cleanStr($coilRow['PRIMARY_SMELT']) : "";
         $secondarySmelt = $coilRow ? cleanStr($coilRow['SECONDARY_SMELT']) : "";
-        $countryMelt = $coilRow ? cleanStr($coilRow['COUNTRY_MELT']) : "";
-        $countryOrigin = $coilRow ? cleanStr($coilRow['COUNTRY_ORIGIN']) : "";
+        $countryMelt    = $coilRow ? cleanStr($coilRow['COUNTRY_MELT']) : "";
+        $countryOrigin  = $coilRow ? cleanStr($coilRow['COUNTRY_ORIGIN']) : "";
 
         // สร้าง Remark อัตโนมัติสำหรับลูกค้ากลุ่ม MIL
         if ($autoRemark === "" && $coilRow) {
@@ -282,7 +281,6 @@ try {
         ]);
         $stndRow = $stmtStnd->fetch();
 
-        // ถ้าไม่เจอ (เช่น ใน STNDMSTR1 บันทึก LENGTH = 0 หรือ WIDTH = 0) ให้ลองค้นหาแบบ LENGTH = 0
         if (!$stndRow && $stndLen > 0) {
             $stmtStnd->execute([
                 ':alloy'  => cleanStr($r['ALLOY']),
@@ -323,23 +321,29 @@ try {
             }
         }
 
+        // [แก้ไขบั๊ก] คำนวณ origin_remark ก่อนใส่ลงใน $items[]
+        $originRemark = "Country of origin: $countryOrigin  Country of most recent cast: $countryMelt  Country of largest smelt: $primarySmelt  Country of second largest smelt: $secondarySmelt";
+        if ($customerId === "MANC") {
+            $originRemark = "COUNTRY OF ORIGIN - $countryOrigin COUNTRY OF ORIGIN MARKING – $countryOrigin  1. COUNTRY OF MELT  $countryMelt  2. LARGEST COUNTRY OF SMELT $primarySmelt 3. SECOND LARGEST COUNTRY OF SMELT  $secondarySmelt";
+        }
+
         // จัดโครงสร้างข้อมูลแต่ละรายการส่งกลับเป็น JSON
         $items[] = [
-            "rec_no"         => $recNoStr,
-            "product_no"     => $productNo,
-            "ref_coil_no"    => $refCoil,
-            "customer_part"  => $isPrePack ? cleanStr($r['CTM2_CUSTOMERPARTNO']) : cleanStr($r['INV3_CUSTOMERPARTNO']),
-            "po_no"          => $isPrePack ? cleanStr($r['CTM2_PONO']) : cleanStr($r['INV3_PONO']),
-            "end_customer_po"=> cleanStr($r['INV2_ENDCUSTOMERPO'] ?? ''),
-            "batch_no"       => $batchNo,
-            "alloy"          => $alloy,
-            "caster"         => $caster,
-            "temper"         => $temper,
-            "primary_smelt"  => $primarySmelt,
-            "secondary_smelt"=> $secondarySmelt,
-            "country_melt"   => $countryMelt,
-            "country_origin" => $countryOrigin,
-            "origin_remark"  => "Country of origin: $countryOrigin  Country of most recent cast: $countryMelt  Country of largest smelt: $primarySmelt  Country of second largest smelt: $secondarySmelt",
+            "rec_no"          => $recNoStr,
+            "product_no"      => $productNo,
+            "ref_coil_no"     => $refCoil,
+            "customer_part"   => $isPrePack ? cleanStr($r['CTM2_CUSTOMERPARTNO']) : cleanStr($r['INV3_CUSTOMERPARTNO']),
+            "po_no"           => $isPrePack ? cleanStr($r['CTM2_PONO']) : cleanStr($r['INV3_PONO']),
+            "end_customer_po" => cleanStr($r['CTM2_ENDCUSTOMERPO'] ?? ''),
+            "batch_no"        => $batchNo,
+            "alloy"           => $alloy,
+            "caster"          => $caster,
+            "temper"          => $temper,
+            "primary_smelt"   => $primarySmelt,
+            "secondary_smelt" => $secondarySmelt,
+            "country_melt"    => $countryMelt,
+            "country_origin"  => $countryOrigin,
+            "origin_remark"   => $originRemark,
             "dimension" => [
                 "thickness"     => $isPrePack ? round((float)$r['THICKNESS'], 3) : round((float)$r['IN3U_THICKNESS'], 3),
                 "width"         => $isPrePack ? round((float)$r['WIDTH'], 3) : round((float)$r['IN3U_WIDTH'], 3),
@@ -353,28 +357,28 @@ try {
                 "stnd_min_thk"  => $stndRow ? (float)$stndRow['STND_MINTHICKNESS'] : 0,
                 "stnd_max_thk"  => $stndRow ? (float)$stndRow['STND_MAXTHICKNESS'] : 0,
             ],
-            "net_weight"     => $isPrePack ? round((float)$r['NET_WEIGHT'], 0) : round((float)$r['IN3U_NETWEIGHT'], 0),
+            "net_weight" => $isPrePack ? round((float)$r['NET_WEIGHT'], 0) : round((float)$r['IN3U_NETWEIGHT'], 0),
             "chemical" => [
                 "actual" => $chemAct,
                 "min"    => $chemMin,
                 "max"    => $chemMax
             ],
             "mechanical" => [
-                "uts_ksi"       => round($uts1, 2),
-                "uts2_ksi"      => round($uts2, 2),
-                "uts3_ksi"      => $uts3,
-                "uts_mpa"       => round($uts1 * 6.89, 2),
-                "uts2_mpa"      => round($uts2 * 6.89, 2),
-                "ys_ksi"        => round($ys1, 2),
-                "ys2_ksi"       => round($ys2, 2),
-                "ys3_ksi"       => $ys3,
-                "ys_mpa"        => round($ys1 * 6.89, 2),
-                "ys2_mpa"       => round($ys2 * 6.89, 2),
-                "elong"         => round($el1, 2),
-                "elong2"        => round($el2, 2),
-                "elong3"        => $el3,
-                "elong"         => round($el1, 2),
-                "elong2"        => round($el2, 2),
+                "uts_ksi"          => round($uts1, 2),
+                "uts2_ksi"         => round($uts2, 2),
+                "uts3_ksi"         => $uts3,
+                "uts_mpa"          => round($uts1 * 6.89, 2),
+                "uts2_mpa"         => round($uts2 * 6.89, 2),
+                "ys_ksi"           => round($ys1, 2),
+                "ys2_ksi"          => round($ys2, 2),
+                "ys3_ksi"          => $ys3,
+                "ys_mpa"           => round($ys1 * 6.89, 2),
+                "ys2_mpa"          => round($ys2 * 6.89, 2),
+                "elong"            => round($el1, 2),
+                "elong2"           => round($el2, 2),
+                "elong3"           => $el3,
+                "earing"           => round($ear1, 2),
+                "earing2"          => round($ear2, 2),
                 "stnd_min_uts_ksi" => $stndRow ? (float)$stndRow['STND_MINUTS'] : 0,
                 "stnd_max_uts_ksi" => $stndRow ? (float)$stndRow['STND_MAXUTS'] : 0,
                 "stnd_min_uts_mpa" => $stndRow ? round((float)$stndRow['STND_MINUTS'] * 6.89, 2) : 0,
@@ -407,11 +411,6 @@ try {
                 "dimension"  => $dimensionRes
             ]
         ];
-
-        $originRemark = "Country of origin: $countryOrigin  Country of most recent cast: $countryMelt  Country of largest smelt: $primarySmelt  Country of second largest smelt: $secondarySmelt";
-        if ($customerId === "MANC") {
-            $originRemark = "COUNTRY OF ORIGIN - $countryOrigin COUNTRY OF ORIGIN MARKING – $countryOrigin  1. COUNTRY OF MELT  $countryMelt  2. LARGEST COUNTRY OF SMELT $primarySmelt 3. SECOND LARGEST COUNTRY OF SMELT  $secondarySmelt";
-        }        
     }
 
     echo json_encode([
