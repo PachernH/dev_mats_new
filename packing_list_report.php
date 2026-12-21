@@ -153,6 +153,11 @@ $folder_func = isset($_SESSION['FUNC']) ? htmlspecialchars($_SESSION['FUNC'], EN
                             โหมดดึงข้อมูล: <b>INVOICE</b> (แสดงรายละเอียดแยกตาม Invoice Item และ Subtotal)
                         </div>
                         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:14px;">
+                            <div class="offset-group" id="netPieceOptionWrap" style="display:inline-flex;">
+                                <label style="margin:0; cursor:pointer; color:#0f172a; font-weight:600;">
+                                    <input type="checkbox" id="chkShowNetPiece" checked onchange="renderSelectedPackingList()"> แสดงคอลัมน์ NET PIECE
+                                </label>
+                            </div>
                             <div class="offset-group">
                                 <label style="margin:0; cursor:pointer;">
                                     <input type="checkbox" id="chkPreprintGuide" checked onchange="renderSelectedPackingList()"> แสดงพื้นที่โลโก้ MAT (เฉพาะบนจอ)
@@ -201,6 +206,12 @@ function onTemplateChange() {
     const lblCode = document.getElementById('lblSearchCode');
     const txtCode = document.getElementById('txtCode');
     const hint = document.getElementById('formModeHint');
+    const netPieceWrap = document.getElementById('netPieceOptionWrap');
+
+    // แสดงตัวเลือกซ่อน/แสดง NET PIECE เฉพาะ PKLTFORM1
+    if (netPieceWrap) {
+        netPieceWrap.style.display = (tpl === 'PKLTFORM1') ? 'inline-flex' : 'none';
+    }
 
     if (tpl === 'PKLTFORM2') {
         lblCode.innerText = 'Container No.';
@@ -300,9 +311,16 @@ function renderSelectedPackingList() {
     if (!currentPackingData) return;
     const formCode = document.getElementById('cmbTemplate').value;
     const showGuide = document.getElementById('chkPreprintGuide')?.checked ?? true;
+    const showNetPiece = (formCode === 'PKLTFORM1')
+        ? (document.getElementById('chkShowNetPiece')?.checked ?? true)
+        : true;
+
     const area = document.getElementById('printArea');
     area.className = 'dot-preprint-sheet';
-    area.innerHTML = renderPackingListDocument(currentPackingData, formCode, { showPreprintGuide: showGuide });
+    area.innerHTML = renderPackingListDocument(currentPackingData, formCode, {
+        showPreprintGuide: showGuide,
+        showNetPiece: showNetPiece
+    });
 }
 
 function exportPackingListExcel() {

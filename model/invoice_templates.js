@@ -40,16 +40,16 @@ function renderInvoiceDocument(data, opts) {
 
     const fillerCellsHtml = colWidths.map(w => `<td style="width:${w};">&nbsp;</td>`).join('');
 
-    // 3. จำนวนบรรทัดต่อหน้า (ปรับลดเล็กน้อยเพื่อรองรับพื้นที่ Pre-print 5.4 cm ด้านบน)
+    // 3. จำนวนบรรทัดต่อหน้า (ปรับลด INVCFORM7 และ INVCFORM8 ไม่ให้ล้นทับ CERTIFICATION)
     const PAGE_CONFIG = {
         'INVCFORM1': { normalPage: 10, lastPageWithSummary: 6 },
         'INVCFORM2': { normalPage: showOrigin ? 8 : 12, lastPageWithSummary: showOrigin ? 5 : 7 },
         'INVCFORM3': { normalPage: 14, lastPageWithSummary: 8 },
         'INVCFORM4': { normalPage: 14, lastPageWithSummary: 9 },
         'INVCFORM5': { normalPage: 11, lastPageWithSummary: 7 },
-        'INVCFORM6': { normalPage: 10, lastPageWithSummary: 6 },
-        'INVCFORM7': { normalPage: 20, lastPageWithSummary: 12 },
-        'INVCFORM8': { normalPage: 14, lastPageWithSummary: 8 },
+        'INVCFORM6': { normalPage: 9, lastPageWithSummary: 6 },
+        'INVCFORM7': { normalPage: 14, lastPageWithSummary: 8 },
+        'INVCFORM8': { normalPage: 12, lastPageWithSummary: 7 },
         'INVCFORM9': { normalPage: showOrigin ? 4 : 5, lastPageWithSummary: showOrigin ? 2 : 3 }
     };
 
@@ -392,11 +392,12 @@ function renderInvoiceDocument(data, opts) {
                     <td class="tr">${fmtNumZero(it.amount, 2)}</td>
                 </tr>`;
             } else if (formCode === 'INVCFORM5') {
+                // เอา P.O. NO ออกตามที่ต้องการ
                 tbodyHtml += `
                 <tr class="f5-row">
                     <td class="tc">${rowNo}</td>
                     <td class="tc">${it.product_no}</td>
-                    <td style="font-size:9.5px; line-height:1.2;"><b>${it.description}</b>${poLine ? '<br>' + poLine : ''}</td>
+                    <td style="font-size:9.5px; line-height:1.2;"><b>${it.description}</b></td>
                     <td class="tc">${it.container_no}</td>
                     <td class="tc">${fmtNum(it.package, 0)} ${it.uom}</td>
                     <td class="tr">${fmtNumZero(it.net_weight, 2)}</td>
@@ -404,11 +405,23 @@ function renderInvoiceDocument(data, opts) {
                     <td class="tr">${fmtNumZero(it.amount, 2)}</td>
                 </tr>`;
             } else if (formCode === 'INVCFORM6') {
+                // เอา CUST. PART NO: ใส่ใต้ SKID NO: ด้านขวา
                 const showAmt = isCustoms ? '' : fmtNumZero(it.amount, 2);
+                const f6SkidText = `SKID NO.: ${it.skid_no || ''}`;
+                const f6PartText = it.customer_part_no ? `CUST. PART NO.: ${it.customer_part_no}` : '';
                 tbodyHtml += `
                 <tr>
                     <td class="tc">${rowNo}</td>
-                    <td><b>${it.description}</b>${skidText}<br>${poLine} <span style="float:right;">${partLine}</span></td>
+                    <td>
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                            <div style="width:62%;"><b>${it.description}</b></div>
+                            <div style="width:38%; text-align:left; white-space:nowrap;">${f6SkidText}</div>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-top:1px;">
+                            <div style="width:62%;">${poLine}</div>
+                            <div style="width:38%; text-align:left; white-space:nowrap;">${f6PartText}</div>
+                        </div>
+                    </td>
                     <td class="tc">${fmtNum(it.package, 0)} ${it.uom}</td>
                     <td class="tr">${fmtNumZero(it.gross_weight, 2)}</td>
                     <td class="tr">${fmtNumZero(it.net_weight, 2)}</td>

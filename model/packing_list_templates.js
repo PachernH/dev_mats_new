@@ -267,7 +267,7 @@ function buildPageHeader(hdr, pageNo, totalPages, partyLabel, showShippingMarkUn
                 </table>
             </div>
 
-            <div class="pk-box-top">
+	        <div class="pk-box-top">
                 <table class="pk-meta-table">
                     <tr>
                         <td style="width:53%;">
@@ -276,15 +276,15 @@ function buildPageHeader(hdr, pageNo, totalPages, partyLabel, showShippingMarkUn
                                 <tr><td class="bold">ADDRESS :</td><td>${escapeHtml(party.address1)}</td></tr>
                                 <tr><td></td><td>${escapeHtml(party.address2)}</td></tr>
                                 <tr><td></td><td>${escapeHtml(party.address3)}</td></tr>
-                                ${showShippingMarkUnderLC ? `<tr><td class="bold">LETTER OF CREDIT NO.:</td><td>${escapeHtml(hdr.lc_no)}</td></tr>` : ''}
+                                ${showShippingMarkUnderLC ? `<tr><td class="bold" style="white-space:nowrap;">LETTER OF CREDIT NO.:</td><td>${escapeHtml(hdr.lc_no)}</td></tr>` : ''}
                                 ${shippingMarkLeftHtml}
                             </table>
                         </td>
                         <td style="width:47%;">
                             <table style="width:100%; border-collapse:collapse;">
-                                <tr><td style="width:128px;" class="bold">TELEPHONE :</td><td>${escapeHtml(party.tel)}</td></tr>
+                                <tr><td style="width:155px;" class="bold">TELEPHONE :</td><td>${escapeHtml(party.tel)}</td></tr>
                                 <tr><td class="bold">FAX :</td><td>${escapeHtml(party.fax)}</td></tr>
-                                ${!showShippingMarkUnderLC ? `<tr><td class="bold">LETTER OF CREDIT NO.:</td><td>${escapeHtml(hdr.lc_no)}</td></tr>` : ''}
+                                ${!showShippingMarkUnderLC ? `<tr><td class="bold" style="white-space:nowrap;">LETTER OF CREDIT NO.:</td><td>${escapeHtml(hdr.lc_no)}</td></tr>` : ''}
                             </table>
                         </td>
                     </tr>
@@ -295,12 +295,13 @@ function buildPageHeader(hdr, pageNo, totalPages, partyLabel, showShippingMarkUn
 
 function renderPackingListDocument(data, formCode, options = {}) {
     const showPreprintGuide = options.showPreprintGuide !== false;
+    const showNetPiece = options.showNetPiece !== false;
     const hdr = data.header;
     const items = data.items || [];
     const contSummary = data.container_summary || [];
 
     if (['PKLTFORM1', 'PKLTFORM2', 'PKLTFORM7', 'PKLTFORM10'].includes(formCode)) {
-        return renderGroupA_Standard(hdr, items, formCode, showPreprintGuide);
+        return renderGroupA_Standard(hdr, items, formCode, showPreprintGuide, showNetPiece);
     }
 
     if (formCode === 'PKLTFORM8') {
@@ -310,10 +311,13 @@ function renderPackingListDocument(data, formCode, options = {}) {
     return renderGroupB_MabContainer(hdr, items, contSummary, formCode, showPreprintGuide);
 }
 
-function renderGroupA_Standard(hdr, items, formCode, showPreprintGuide) {
+function renderGroupA_Standard(hdr, items, formCode, showPreprintGuide, showNetPiece = true) {
     const uomDim = items[0]?.uom_dimension || 'mm.';
     const uomWt  = items[0]?.uom_weight || 'kg.';
     const showShippingMarkUnderLC = (formCode === 'PKLTFORM7');
+    const isForm10 = (formCode === 'PKLTFORM10');
+    const hideShippingMarkFooter = (formCode === 'PKLTFORM1' || formCode === 'PKLTFORM10' || showShippingMarkUnderLC);
+    const totalCols = showNetPiece ? 15 : 14;
 
     const groups = [];
     const groupMap = {};
@@ -355,6 +359,8 @@ function renderGroupA_Standard(hdr, items, formCode, showPreprintGuide) {
         grandCbm   += g.sub_cbm;
 
         const poDisplay = g.po_item ? `${g.po_no} - ${g.po_item}` : g.po_no;
+        const rightHeaderText = isForm10 ? '' : escapeHtml(g.product_type);
+        const lastColSpan = showNetPiece ? 4 : 3;
 
         rowObjects.push({
             weight: 1.1,
@@ -363,12 +369,16 @@ function renderGroupA_Standard(hdr, items, formCode, showPreprintGuide) {
                     <td></td>
                     <td colspan="5">CUST. PO NO. : ${escapeHtml(poDisplay)}</td>
                     <td colspan="5">CUST. PART NO. : ${escapeHtml(g.customer_part_no)}</td>
-                    <td colspan="4" class="text-right">${escapeHtml(g.product_type)}</td>
+                    <td colspan="${lastColSpan}" class="text-right">${rightHeaderText}</td>
                 </tr>
             `
         });
 
         g.rows.forEach((r, idx) => {
+            const dimText = (isForm10 && r.product_type)
+                ? `${escapeHtml(r.product_type)} &nbsp; ${escapeHtml(r.package_dimension)}`
+                : escapeHtml(r.package_dimension);
+
             rowObjects.push({
                 weight: 1.0,
                 html: `
@@ -381,12 +391,12 @@ function renderGroupA_Standard(hdr, items, formCode, showPreprintGuide) {
                         <td class="text-right">${fmtNum(r.thickness, 3)}</td>
                         <td class="text-right">${fmtNum(r.width, 3)}</td>
                         <td class="text-right">${r.length > 0 ? fmtNum(r.length, 3) : ''}</td>
-                        <td class="text-center">${escapeHtml(r.package_dimension)}</td>
+                        <td class="text-center" style="white-space: nowrap;">${dimText}</td>
                         <td class="text-right">${fmtNum(r.cubic_meter, 4)}</td>
                         <td class="text-right" style="white-space: nowrap;">${fmtNum(r.packages, 0)} ${escapeHtml(r.package_uom)}</td>
                         <td class="text-right">${fmtNum(r.gross_weight, 2)}</td>
                         <td class="text-right">${fmtNum(r.net_weight, 2)}</td>
-                        <td class="text-right">${r.net_piece > 0 ? fmtNum(r.net_piece, 2) : ''}</td>
+                        ${showNetPiece ? `<td class="text-right">${r.net_piece > 0 ? fmtNum(r.net_piece, isForm10 ? 0 : 2) : ''}</td>` : ''}
                         <td class="text-center">${escapeHtml(r.container_no)}</td>
                     </tr>
                 `
@@ -402,7 +412,7 @@ function renderGroupA_Standard(hdr, items, formCode, showPreprintGuide) {
                     <td class="text-right" style="white-space: nowrap;">${fmtNum(g.sub_pkg, 0)} ${escapeHtml(g.package_uom)}</td>
                     <td class="text-right">${fmtNum(g.sub_gross, 2)}</td>
                     <td class="text-right">${fmtNum(g.sub_net, 2)}</td>
-                    <td></td>
+                    ${showNetPiece ? `<td></td>` : ''}
                     <td></td>
                 </tr>
             `
@@ -418,19 +428,19 @@ function renderGroupA_Standard(hdr, items, formCode, showPreprintGuide) {
                 <td class="text-right" style="white-space: nowrap;">${fmtNum(grandPkg, 0)} PACKAGE</td>
                 <td class="text-right">${fmtNum(grandGross, 2)}</td>
                 <td class="text-right">${fmtNum(grandNet, 2)}</td>
-                <td></td>
+                ${showNetPiece ? `<td></td>` : ''}
                 <td></td>
             </tr>
         `
     });
 
-    // นำ SHIPPING MARK (กรณีไม่ใช่ PKLTFORM7) เข้าไปคำนวณแบ่งหน้าใน rowObjects ด้วย
-    if (!showShippingMarkUnderLC && hdr.shipping_marks.length > 0) {
+    // นำ SHIPPING MARK เข้า rowObjects เฉพาะฟอร์มที่ไม่ถูกสั่งให้ซ่อน (PKLTFORM1, PKLTFORM10, PKLTFORM7 จะไม่แสดงท้ายตาราง)
+    if (!hideShippingMarkFooter && hdr.shipping_marks.length > 0) {
         rowObjects.push({
             weight: hdr.shipping_marks.length + 1.5,
             html: `
                 <tr>
-                    <td colspan="15" style="padding: 10px 8px 4px 8px; border: none;">
+                    <td colspan="${totalCols}" style="padding: 10px 8px 4px 8px; border: none;">
                         <div class="pk-cert-box" style="margin:0; padding:0;">
                             <b>SHIPPING MARK :</b><br>${hdr.shipping_marks.map(m => escapeHtml(m)).join('<br>')}
                         </div>
@@ -440,13 +450,13 @@ function renderGroupA_Standard(hdr, items, formCode, showPreprintGuide) {
         });
     }
 
-    // นำ REMARKS เข้าไปคำนวณแบ่งหน้าใน rowObjects ด้วย เพื่อไม่ให้ล้นตกกรอบหน้ากระดาษ
+    // นำ REMARKS เข้ามาคำนวณแบ่งหน้าใน rowObjects ด้วย เพื่อไม่ให้ล้นตกกรอบหน้ากระดาษ
     if (hdr.remarks.length > 0) {
         rowObjects.push({
             weight: hdr.remarks.length + 1.5,
             html: `
                 <tr>
-                    <td colspan="15" style="padding: 10px 8px 4px 8px; border: none;">
+                    <td colspan="${totalCols}" style="padding: 10px 8px 4px 8px; border: none;">
                         <div class="pk-cert-box" style="margin:0; padding:0;">
                             <b>REMARKS :</b><br>${hdr.remarks.map(m => escapeHtml(m)).join('<br>')}
                         </div>
@@ -461,6 +471,14 @@ function renderGroupA_Standard(hdr, items, formCode, showPreprintGuide) {
     const pages = paginateRows(rowObjects, maxWeightPerPage);
     const totalPages = pages.length;
 
+    const colDimWidth  = isForm10 ? '25%'  : (showNetPiece ? '13%' : '16.5%');
+    const colLenWidth  = isForm10 ? '2%'   : '6%';
+    const colThWidth   = isForm10 ? '4.8%' : '5.5%';
+    const colWWidth    = isForm10 ? '5%'   : '6%';
+    const colContWidth = isForm10 ? '7.5%' : (showNetPiece ? '7.5%' : '9.5%');
+    const colGrossW    = isForm10 ? '7.2%' : '8%';
+    const colNetW      = isForm10 ? '7%'   : '7.5%';
+
     const theadHtml = `
         <thead>
             <tr>
@@ -469,16 +487,16 @@ function renderGroupA_Standard(hdr, items, formCode, showPreprintGuide) {
                 <th style="width:10.5%;">PRODUCT NO.</th>
                 <th style="width:4.5%;">A</th>
                 <th style="width:3%;">TP</th>
-                <th style="width:5.5%;">TH</th>
-                <th style="width:6%;">W</th>
-                <th style="width:6%;">L</th>
-                <th style="width:13%;">DIMENSION<br>(W x L x H - ${escapeHtml(uomDim)})</th>
+                <th style="width:${colThWidth};">TH</th>
+                <th style="width:${colWWidth};">W</th>
+                <th style="width:${colLenWidth};">L</th>
+                <th style="width:${colDimWidth};">DIMENSION<br>(W x L x H - ${escapeHtml(uomDim)})</th>
                 <th style="width:6.5%;">CUBIC<br>METER</th>
                 <th style="width:8.5%;">NO. OF<br>PACKAGE</th>
-                <th style="width:8%;">GROSS WT.<br>(${escapeHtml(uomWt)})</th>
-                <th style="width:7.5%;">NET WT.<br>(${escapeHtml(uomWt)})</th>
-                <th style="width:5.5%;">NET<br>PIECE</th>
-                <th style="width:7.5%;">CONTAINER</th>
+                <th style="width:${colGrossW};">GROSS WT.<br>(${escapeHtml(uomWt)})</th>
+                <th style="width:${colNetW};">NET WT.<br>(${escapeHtml(uomWt)})</th>
+                ${showNetPiece ? `<th style="width:5.5%;">NET<br>PIECE</th>` : ''}
+                <th style="width:${colContWidth};">CONTAINER</th>
             </tr>
         </thead>
     `;
@@ -548,9 +566,12 @@ function renderGroupB_MabContainer(hdr, items, contSummary, formCode, showPrepri
 
     let grandPkg = 0, grandGross = 0, grandNet = 0, grandPiece = 0, grandCbm = 0;
 
-    // คำนวณน้ำหนัก (ความสูงโดยประมาณเป็นหน่วยบรรทัดจริง 1 บรรทัด ≈ 4.5mm)
-    // พื้นที่ tbody ≈ 175mm -> ใส่ได้ ~36 บรรทัด (PKLTFORM6 เผื่อบรรทัดตัด 2 บรรทัด เหลือ ~33)
-    const maxWeight = (formCode === 'PKLTFORM6') ? 33 : 36;
+    // ปรับลดจำนวนบรรทัดต่อหน้าให้พอดีกับกระดาษต่อเนื่อง 11 นิ้ว (ไม่ตัดขอบล่าง)
+    // PKLTFORM3 ลดเหลือ 30 เพื่อให้ยกกลุ่มรายการท้ายๆ + Subtotal + GRAND TOTAL ไปหน้าใหม่ได้สวยงาม
+    const maxWeight = (formCode === 'PKLTFORM3') ? 30
+                    : (formCode === 'PKLTFORM6') ? 33
+                    : (formCode === 'PKLTFORM9') ? 35
+                    : 32;
 
     // เก็บแต่ละกลุ่มเป็นก้อน (groupBlock) เพื่อไม่ให้ SHIPPING MARK หรือ Subtotal หลุดแยกหน้า
     const pages = [];
@@ -644,7 +665,11 @@ function renderGroupB_MabContainer(hdr, items, contSummary, formCode, showPrepri
                 : '';
 
             const poDisplay = r.po_item ? `${r.po_no}-${r.po_item}` : r.po_no;
-            const rowWt = hasOrigin ? 1.75 : (hasFlatnessCol ? 1.2 : 1.0);
+            const isDimWrap = (r.package_dimension && r.package_dimension.length >= 15);
+            let rowWt = 1.0;
+            if (isDimWrap) rowWt += 0.8;        // เผื่อ DIMENSION ตัดลง 2 บรรทัด
+            if (hasOrigin) rowWt += 0.85;       // เผื่อบรรทัด Country of origin
+            if (hasFlatnessCol) rowWt += 0.2;   // เผื่อคอลัมน์ FLT GD ของ PKLTFORM6
 
             groupBlock.push({
                 weight: rowWt,
@@ -827,8 +852,9 @@ function renderGroupC_Pomal(hdr, items, showPreprintGuide) {
         grandCbm   += g.sub_cbm;
 
         g.rows.forEach(r => {
+            const isDimWrap = (r.package_dimension && r.package_dimension.length >= 15);
             rowObjects.push({
-                weight: 1.0,
+                weight: isDimWrap ? 1.85 : 1.0,
                 html: `
                     <tr>
                         <td class="text-center">${escapeHtml(r.invoice_item)} &nbsp; ${escapeHtml(r.skid_no)}</td>
@@ -880,7 +906,7 @@ function renderGroupC_Pomal(hdr, items, showPreprintGuide) {
         `
     });
 
-    const pages = paginateRows(rowObjects, 34);
+    const pages = paginateRows(rowObjects, 30);
     const totalPages = pages.length;
 
     const theadHtml = `
