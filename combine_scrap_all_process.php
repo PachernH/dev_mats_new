@@ -1,5 +1,4 @@
 <?php
-// combine_scrap_all_process.php
 session_start();
 $iduser_func = isset($_SESSION['ID']) ? htmlspecialchars($_SESSION['ID'], ENT_QUOTES, 'UTF-8') : 'OPERATOR';
 $folder_func = isset($_SESSION['FUNC']) ? htmlspecialchars($_SESSION['FUNC'], ENT_QUOTES, 'UTF-8') : '';
@@ -12,17 +11,10 @@ if (empty($iduser_func)) {
     exit();
 }
 
-// =========================================================================
-// สิทธิ์พิเศษ: ต้องเป็น CEO, MANAGER, SUPERVISOR และต้องอยู่แผนก PD, IT, TC, MG
-// =========================================================================
-$bypass_positions    = ['CEO', 'MANAGER', 'SUPERVISOR'];
 $allowed_departments = ['PD', 'IT', 'TC', 'MG'];
 
-$is_supervisor_up = in_array($position_func, $bypass_positions) && in_array($department_func, $allowed_departments);
+$is_supervisor_up = in_array($department_func, $allowed_departments);
 
-// =========================================================================
-// ตรวจสอบการเข้าถึงหน้าเว็บ (ถ้าไม่ใช่สิทธิ์พิเศษ และ Line ไม่ถูกต้อง จะไม่อนุญาตให้ดำเนินการ)
-// =========================================================================
 if (!$is_supervisor_up) {
         echo "<script>
                 alert('เตือน: สิทธิ์การทำงานของคุณ ไม่ตรงกับกระบวนการนี้ กรุณาติดต่อผู้ดูแลระบบ');

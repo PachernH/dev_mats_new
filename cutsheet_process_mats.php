@@ -14,6 +14,7 @@ if (empty($iduser_func)) {
 }
 
 $allowed_departments = ['PD', 'IT', 'TC', 'MG'];
+
 if (!in_array($department_func, $allowed_departments)) {
     echo "<script>
             alert('เตือน: แผนกของคุณไม่มีสิทธิ์เข้าใช้งานกระบวนการ Cut Sheet Process');

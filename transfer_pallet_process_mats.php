@@ -14,9 +14,10 @@ if (empty($iduser_func)) {
 }
 
 $allowed_departments = ['PD', 'IT', 'TC', 'MG'];
+
 if (!in_array($department_func, $allowed_departments)) {
     echo "<script>
-            alert('เตือน: แผนกของคุณไม่มีสิทธิ์เข้าใช้งานกระบวนการ Transfer Product to Pallet Process');
+            alert('เตือน: สิทธิ์การทำงานของคุณ ไม่ตรงกับกระบวนการนี้ กรุณาติดต่อผู้ดูแลระบบ');
             window.location.href = 'dashboard_mats.php';
           </script>";
     exit();

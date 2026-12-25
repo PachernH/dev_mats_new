@@ -17,28 +17,25 @@ if (empty($iduser_func)) {
     exit();
 }
 
-// =========================================================================
-// สิทธิ์พิเศษ: ต้องเป็น CEO, MANAGER, SUPERVISOR และต้องอยู่แผนก PD, IT, TC, MG
-// =========================================================================
-$bypass_positions    = ['CEO', 'MANAGER', 'SUPERVISOR'];
 $allowed_departments = ['PD', 'IT', 'TC', 'MG'];
 
-$is_supervisor_up = in_array($position_func, $bypass_positions) && in_array($department_func, $allowed_departments);
+$is_supervisor_up = in_array($department_func, $allowed_departments);
 
 // ตรวจสอบ Line Process 
 $allowed_lines_kp = ['M'];
-if (!$is_supervisor_up && !in_array($line_func, $allowed_lines_kp)) {
+
+if (!$is_supervisor_up) {
     echo "<script>
-            alert('เตือน: Line การทำงานของคุณ ไม่ตรงกับกระบวนการ Cold Mill Process (Line M)');
+            alert('เตือน: สิทธิ์การทำงานของคุณ ไม่ตรงกับกระบวนการนี้ กรุณาติดต่อผู้ดูแลระบบ');
             window.location.href = 'dashboard_mats.php';
           </script>";
     exit();
 }
 
-// เช็กว่า Line ที่ล็อกอินตรงกับสายการผลิตนี้หรือไม่ สำหรับคุมการกดปุ่ม Action
-$is_correct_line = in_array($line_func, $allowed_lines_kp);
+$is_correct_line = in_array($department_func, $allowed_departments);
 
 // ดึงค่าและตรวจสอบข้อมูลนำเข้าเพื่อความปลอดภัย (Sanitize Input)
+
 if(!isset($_GET['d'])){
     $d = date('Y-m-d');
 } else {

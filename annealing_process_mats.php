@@ -7,6 +7,7 @@ $folder_func     = isset($_SESSION['FUNC']) ? htmlspecialchars($_SESSION['FUNC']
 $line_func       = isset($_SESSION['LINE']) ? strtoupper(htmlspecialchars($_SESSION['LINE'], ENT_QUOTES, 'UTF-8')) : '2'; 
 $position_func   = isset($_SESSION['POSITION']) ? strtoupper(trim($_SESSION['POSITION'])) : '';
 $department_func = isset($_SESSION['DEPARTMENT']) ? strtoupper(trim($_SESSION['DEPARTMENT'])) : '';
+$process_group   = isset($_SESSION['PROCESS_GROUP']) ? strtoupper(trim($_SESSION['PROCESS_GROUP'])) : '';
 
 if (empty($iduser_func)) {
     header("Location: index.php");
@@ -18,12 +19,16 @@ $allowed_departments = ['PD', 'IT', 'TC', 'MG'];
 $is_supervisor_up    = in_array($position_func, $bypass_positions) && in_array($department_func, $allowed_departments);
 
 $allowed_lines_an = ['2', '3', '5'];
-if (!$is_supervisor_up && !in_array($line_func, $allowed_lines_an)) {
+
+
+if (!$is_supervisor_up) {
+    if ($process_group !== 'ANNEALING' || !in_array($line_func, $allowed_lines_an)) {
     echo "<script>
             alert('เตือน: Line การทำงานของคุณไม่ใช่เตาอบ Annealing Process (Line 2 หรือ 3)');
             window.location.href = 'dashboard_mats.php';
           </script>";
     exit();
+    }
 }
 
 $jno  = !isset($_GET['jno']) ? '' : htmlspecialchars(trim($_GET['jno']), ENT_QUOTES, 'UTF-8');

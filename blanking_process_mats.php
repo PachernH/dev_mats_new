@@ -10,6 +10,7 @@ $group_func      = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP
 $process_func    = isset($_SESSION['PROCESS_GROUP']) ? htmlspecialchars($_SESSION['PROCESS_GROUP'], ENT_QUOTES, 'UTF-8') : '';
 $position_func   = isset($_SESSION['POSITION']) ? strtoupper(trim($_SESSION['POSITION'])) : '';
 $department_func = isset($_SESSION['DEPARTMENT']) ? strtoupper(trim($_SESSION['DEPARTMENT'])) : '';
+$process_group   = isset($_SESSION['PROCESS_GROUP']) ? strtoupper(trim($_SESSION['PROCESS_GROUP'])) : '';
 
 // ถ้าไม่มี Session ให้กลับไปหน้า index.php
 if (empty($iduser_func)) {
@@ -27,14 +28,6 @@ $is_supervisor_up = in_array($position_func, $bypass_positions) && in_array($dep
 
 // ตรวจสอบ Line Process เฉพาะกระบวนการ Blanking (Line 1, 2, 3, 4, 5)
 $allowed_lines_blanking = ['1', '2', '3', '4', '5'];
-
-//if (!$is_supervisor_up && !in_array($line_func, $allowed_lines_blanking)) {
-//    echo "<script>
-//            alert('เตือน: Line การทำงานของคุณ ไม่ใช่กระบวนการ Blanking Process (Line 1, 2, 3, 4, 5)');
-//            window.location.href = 'dashboard_mats.php';
-//          </script>";
-//    exit();
-//}
 
 if (!$is_supervisor_up) {
     if ($process_group !== 'BLANKING' || !in_array($line_func, $allowed_lines_blanking)) {
