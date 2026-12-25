@@ -7,16 +7,18 @@ $folder_func     = isset($_SESSION['FUNC']) ? htmlspecialchars($_SESSION['FUNC']
 $line_func       = isset($_SESSION['LINE']) ? strtoupper(htmlspecialchars($_SESSION['LINE'], ENT_QUOTES, 'UTF-8')) : '';
 $position_func   = isset($_SESSION['POSITION']) ? strtoupper(trim($_SESSION['POSITION'])) : '';
 $department_func = isset($_SESSION['DEPARTMENT']) ? strtoupper(trim($_SESSION['DEPARTMENT'])) : '';
+$selection_func = isset($_SESSION['SECTION']) ? strtoupper(trim($_SESSION['SECTION'])) : '';
 
 if (empty($iduser_func)) {
     header("Location: index.php");
     exit();
 }
 
-$allowed_departments = ['PD', 'IT', 'TC', 'MG', 'WH', 'RC'];
-if (!in_array($department_func, $allowed_departments)) {
+$is_authorized = ($position_func === 'MANAGER' || $department_func === 'IT' || $selection_func === 'FN' || $selection_func === 'WH') ;
+
+if (!$is_authorized) {
     echo "<script>
-            alert('เตือน: แผนกของคุณไม่มีสิทธิ์เข้าใช้งานกระบวนการนี้');
+            alert('เตือน: สิทธิ์การทำงานของคุณ ไม่ตรงกับกระบวนการนี้ กรุณาติดต่อผู้ดูแลระบบ');
             window.location.href = 'dashboard_mats.php';
           </script>";
     exit();

@@ -21,7 +21,36 @@ $jno = !isset($_GET['jno']) ? '' : htmlspecialchars(trim($_GET['jno']), ENT_QUOT
 
 // ป้องกันกรณีไม่มี Session เพื่อไม่ให้เกิด Undefined array key Warning
 $folder_func = isset($_SESSION['FUNC']) ? htmlspecialchars($_SESSION['FUNC'], ENT_QUOTES, 'UTF-8') : '';
+$line_func       = isset($_SESSION['LINE']) ? trim($_SESSION['LINE']) : '';
 $group_func  = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], ENT_QUOTES, 'UTF-8') : '';
+$process_group   = isset($_SESSION['PROCESS_GROUP']) ? strtoupper(trim($_SESSION['PROCESS_GROUP'])) : '';
+$position_func   = isset($_SESSION['POSITION']) ? strtoupper(trim($_SESSION['POSITION'])) : '';
+$department_func = isset($_SESSION['DEPARTMENT']) ? strtoupper(trim($_SESSION['DEPARTMENT'])) : '';
+
+// =========================================================================
+// สิทธิ์พิเศษ: ต้องเป็น CEO, MANAGER, SUPERVISOR และต้องอยู่แผนก PD, IT, TC, MG
+// =========================================================================
+$bypass_positions    = ['CEO', 'MANAGER', 'SUPERVISOR'];
+$allowed_departments = ['PD', 'IT', 'TC', 'MG'];
+
+$is_supervisor_up = in_array($position_func, $bypass_positions) && in_array($department_func, $allowed_departments);
+
+// กำหนด Line ที่อนุญาตสำหรับสายการผลิต PACKING
+$allowed_lines_caster = ['1'];
+$is_packing_valid_line = ($process_group === 'PACKING') && in_array($line_func, $allowed_lines_caster);
+
+// =========================================================================
+// ตรวจสอบการเข้าถึงหน้าเว็บ (ถ้าไม่ใช่สิทธิ์พิเศษ และ Line ไม่ถูกต้อง จะไม่อนุญาตให้ดำเนินการ)
+// =========================================================================
+if (!$is_supervisor_up) {
+    if ($process_group !== 'PACKING' || !in_array($line_func, $allowed_lines_caster)) {
+        echo "<script>
+                alert('เตือน: Line การทำงานของคุณไม่ถูกต้อง ระบบ Packing อนุญาตเฉพาะ Line 1 เท่านั้น');
+                window.location.href = 'dashboard_mats.php';
+              </script>";
+        exit();
+    }
+}
 ?>
 <!doctype html>
 <html lang="en">

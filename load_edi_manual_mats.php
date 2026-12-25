@@ -16,8 +16,9 @@ $group_func = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP'], E
 // ตรวจสอบสิทธิ์การเข้าใช้งาน (อ้างอิงตาม load_edi_manual_mats)
 $department_func = isset($_SESSION['DEPARTMENT']) ? strtoupper(trim($_SESSION['DEPARTMENT'])) : '';
 $selection_func = isset($_SESSION['SECTION']) ? strtoupper(trim($_SESSION['SECTION'])) : '';
+$position_func   = isset($_SESSION['POSITION']) ? strtoupper(trim($_SESSION['POSITION'])) : '';
 
-$is_authorized = ($department_func === 'IT' || $selection_func === 'MK' || $selection_func === 'PP');
+$is_authorized = ($position_func === 'MANAGER' || $department_func === 'IT' || $selection_func === 'MK' || $selection_func === 'PP');
 
 if (!$is_authorized) {
     echo "<script>

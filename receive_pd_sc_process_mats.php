@@ -7,6 +7,7 @@ $iduser_func     = isset($_SESSION['ID']) ? htmlspecialchars($_SESSION['ID'], EN
 $folder_func     = isset($_SESSION['FUNC']) ? htmlspecialchars($_SESSION['FUNC'], ENT_QUOTES, 'UTF-8') : '';
 $position_func   = isset($_SESSION['POSITION']) ? strtoupper(trim($_SESSION['POSITION'])) : '';
 $department_func = isset($_SESSION['DEPARTMENT']) ? strtoupper(trim($_SESSION['DEPARTMENT'])) : '';
+$selection_func = isset($_SESSION['SECTION']) ? strtoupper(trim($_SESSION['SECTION'])) : '';
 
 // Redirect if session expired
 if (empty($iduser_func)) {
@@ -14,9 +15,9 @@ if (empty($iduser_func)) {
     exit();
 }
 
-$current_dept = strtoupper(trim($department_func));
+$current_dept = strtoupper(trim($selection_func));
 
-$is_authorized = ($folder_func === 'WH' || $current_dept === 'IT' || $current_dept === 'FN');
+$is_authorized = ($current_dept === 'WH' || $current_dept === 'IT' || $current_dept === 'FN');
 
  if (!$is_authorized) {
     echo "<script>

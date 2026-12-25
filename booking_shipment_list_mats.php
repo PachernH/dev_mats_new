@@ -7,6 +7,7 @@ $iduser_func     = isset($_SESSION['ID']) ? htmlspecialchars($_SESSION['ID'], EN
 $folder_func     = isset($_SESSION['FUNC']) ? htmlspecialchars($_SESSION['FUNC'], ENT_QUOTES, 'UTF-8') : '';
 $position_func   = isset($_SESSION['POSITION']) ? strtoupper(trim($_SESSION['POSITION'])) : '';
 $department_func = isset($_SESSION['DEPARTMENT']) ? strtoupper(trim($_SESSION['DEPARTMENT'])) : '';
+$selection_func = isset($_SESSION['SECTION']) ? strtoupper(trim($_SESSION['SECTION'])) : '';
 
 // Redirect if session expired
 if (empty($iduser_func)) {
@@ -14,10 +15,7 @@ if (empty($iduser_func)) {
     exit();
 }
 
-// Check authorization (WH, IT, FN have full access; others read-only)
-$current_func = strtoupper(trim(!empty($folder_func) ? $folder_func : ($_GET['func'] ?? '')));
-$current_dept = strtoupper(trim($department_func));
-$is_authorized = ($current_func === 'WH' || $current_dept === 'IT' || $current_dept === 'FN');
+$is_authorized = ($position_func === 'MANAGER' || $department_func === 'IT' || $selection_func === 'SH' || $selection_func === 'FN') ;
 
  if (!$is_authorized) {
     echo "<script>
@@ -145,11 +143,6 @@ $bookings = $model->getBookingList($book_search, $date_from, $date_to);
                 <div class="navbar-header">
                     <a class="navbar-brand" style="font-weight:700; color:#1e293b; font-size: 20px;" href="booking_shipment_list_mats.php?func=<?php echo $folder_func ?>">
                         Overseas Booking Shipment
-                        <?php if (!$is_authorized): ?>
-                            <span class="badge" style="background-color:#64748b; font-size:11px; margin-left:8px;">VIEW ONLY</span>
-                        <?php else: ?>
-                            <span class="badge" style="background-color:#059669; font-size:11px; margin-left:8px;">AUTHORIZED</span>
-                        <?php endif; ?>
                     </a>
                 </div>
                 <?php include 'include/navbar.php'; ?>
@@ -177,11 +170,9 @@ $bookings = $model->getBookingList($book_search, $date_from, $date_to);
                     <button class="btn btn-search" id="btn_search" onclick="search_booking()">
                         SEARCH
                     </button>
-                    <?php if ($is_authorized): ?>
-                        <a href="booking_shipment_entry_mats.php?func=<?php echo $folder_func; ?>" class="btn-create-booking">
-                            + CREATE NEW BOOKING
-                        </a>
-                    <?php endif; ?>
+                    <a href="booking_shipment_entry_mats.php?func=<?php echo $folder_func; ?>" class="btn-create-booking">
+                        + CREATE NEW BOOKING
+                    </a>
                 </div>
             </div>
 

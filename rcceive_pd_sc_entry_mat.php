@@ -6,6 +6,7 @@ $iduser_func     = isset($_SESSION['ID']) ? htmlspecialchars($_SESSION['ID'], EN
 $folder_func     = isset($_SESSION['FUNC']) ? htmlspecialchars($_SESSION['FUNC'], ENT_QUOTES, 'UTF-8') : '';
 $position_func   = isset($_SESSION['POSITION']) ? strtoupper(trim($_SESSION['POSITION'])) : '';
 $department_func = isset($_SESSION['DEPARTMENT']) ? strtoupper(trim($_SESSION['DEPARTMENT'])) : '';
+$selection_func = isset($_SESSION['SECTION']) ? strtoupper(trim($_SESSION['SECTION'])) : '';
 
 if (empty($iduser_func)) {
     header("Location: index.php");
@@ -13,11 +14,11 @@ if (empty($iduser_func)) {
 }
 
 $current_func = strtoupper(trim(!empty($folder_func) ? $folder_func : ($_GET['func'] ?? '')));
-$current_dept = strtoupper(trim($department_func));
+$current_dept = strtoupper(trim($selection_func));
 $type_param   = isset($_GET['type']) ? htmlspecialchars($_GET['type'], ENT_QUOTES, 'UTF-8') : '';
 $init_inv     = isset($_GET['inv']) ? htmlspecialchars(trim($_GET['inv']), ENT_QUOTES, 'UTF-8') : '';
 
-$is_wh = ($current_dept === 'WH');
+$is_wh = in_array($current_dept, ['WH', 'FN']);
 $is_dr = in_array($current_dept, ['MK', 'PP']);
 $is_it = ($current_dept === 'IT' || $current_func === 'IT');
 

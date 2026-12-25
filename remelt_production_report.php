@@ -28,7 +28,7 @@ $is_supervisor_up = in_array($position_func, $bypass_positions) && in_array($dep
 
 if (!$is_supervisor_up) {
     echo "<script>
-            alert('เตือน: คุณไม่มีสิทธิ์ในการทำงานใน function นี้');
+            alert('เตือน: สิทธิ์การทำงานของคุณ ไม่ตรงกับกระบวนการนี้ กรุณาติดต่อผู้ดูแลระบบ');
             window.location.href = 'dashboard_mats.php';
           </script>";
     exit();

@@ -4,6 +4,8 @@ session_start();
 
 $department_func = isset($_SESSION['DEPARTMENT']) ? strtoupper(trim($_SESSION['DEPARTMENT'])) : '';
 $folder_func     = isset($_SESSION['FUNC']) ? htmlspecialchars($_SESSION['FUNC'], ENT_QUOTES, 'UTF-8') : '';
+$selection_func = isset($_SESSION['SECTION']) ? strtoupper(trim($_SESSION['SECTION'])) : '';
+$position_func   = isset($_SESSION['POSITION']) ? strtoupper(trim($_SESSION['POSITION'])) : '';
 
 if (!isset($_SESSION['ID'])) {
     header("Location: index.php");
@@ -16,16 +18,15 @@ require_once 'dbcon_mats-new.php';
 $success_msg = '';
 $error_msg = '';
 
-$current_dept = strtoupper(trim($department_func));
-$is_authorized = ($folder_func === 'WH' || $current_dept === 'IT' || $current_dept === 'FN');
+$is_authorized = ($position_func === 'MANAGER' || $department_func === 'IT' || $selection_func === 'FN' || $selection_func === 'WH') ;
 
- if (!$is_authorized) {
+if (!$is_authorized) {
     echo "<script>
             alert('เตือน: สิทธิ์การทำงานของคุณ ไม่ตรงกับกระบวนการนี้ กรุณาติดต่อผู้ดูแลระบบ');
             window.location.href = 'dashboard_mats.php';
           </script>";
- } 
-
+    exit();
+}
 
 // 1. จัดการกระบวนการบันทึกการเบิกจ่าย
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {

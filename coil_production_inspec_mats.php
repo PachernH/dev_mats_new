@@ -28,6 +28,7 @@ $group_func      = isset($_SESSION['GROUP']) ? htmlspecialchars($_SESSION['GROUP
 $process_func    = isset($_SESSION['PROCESS_GROUP']) ? htmlspecialchars($_SESSION['PROCESS_GROUP'], ENT_QUOTES, 'UTF-8') : '';
 $position_func   = isset($_SESSION['POSITION']) ? strtoupper(trim($_SESSION['POSITION'])) : '';
 $department_func = isset($_SESSION['DEPARTMENT']) ? strtoupper(trim($_SESSION['DEPARTMENT'])) : '';
+$selection_func = isset($_SESSION['SECTION']) ? strtoupper(trim($_SESSION['SECTION'])) : '';
 
 // ถ้าไม่มี Session ให้กลับไปหน้า index.php
 if (empty($iduser_func)) {
@@ -38,16 +39,16 @@ if (empty($iduser_func)) {
 // =========================================================================
 // สิทธิ์พิเศษ: ต้องเป็น CEO, MANAGER, SUPERVISOR และต้องอยู่แผนก PD, IT, TC, MG
 // =========================================================================
-$bypass_positions    = ['CEO', 'MANAGER', 'SUPERVISOR'];
-$allowed_departments = ['PD', 'IT', 'TC', 'MG'];
+//$bypass_positions    = ['CEO', 'MANAGER', 'SUPERVISOR'];
+//$allowed_departments = ['PD', 'IT', 'TC', 'MG'];
 
-$is_supervisor_up = in_array($position_func, $bypass_positions) && in_array($department_func, $allowed_departments);
+//$is_supervisor_up = in_array($position_func, $bypass_positions) && in_array($department_func, $allowed_departments);
 
-// ตรวจสอบ Line Process เฉพาะกระบวนการ Blanking (Line 1, 2, 3, 4, 5)
+$is_supervisor_up = ($position_func === 'MANAGER' || $department_func === 'IT' || $department_func === 'TC' || $selection_func === 'TC') ;
 
 if (!$is_supervisor_up) {
     echo "<script>
-            alert('เตือน: คุณไม่มีสิทธิ์ในการทำงานใน function นี้');
+            alert('เตือน: สิทธิ์การทำงานของคุณ ไม่ตรงกับกระบวนการนี้ กรุณาติดต่อผู้ดูแลระบบ');
             window.location.href = 'dashboard_mats.php';
           </script>";
     exit();

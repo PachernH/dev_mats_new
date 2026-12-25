@@ -7,6 +7,7 @@ $iduser_func     = isset($_SESSION['ID']) ? htmlspecialchars($_SESSION['ID'], EN
 $folder_func     = isset($_SESSION['FUNC']) ? htmlspecialchars($_SESSION['FUNC'], ENT_QUOTES, 'UTF-8') : '';
 $position_func   = isset($_SESSION['POSITION']) ? strtoupper(trim($_SESSION['POSITION'])) : '';
 $department_func = isset($_SESSION['DEPARTMENT']) ? strtoupper(trim($_SESSION['DEPARTMENT'])) : '';
+$selection_func = isset($_SESSION['SECTION']) ? strtoupper(trim($_SESSION['SECTION'])) : '';
 
 // Redirect if session expired
 if (empty($iduser_func)) {
@@ -14,28 +15,18 @@ if (empty($iduser_func)) {
     exit();
 }
 
-// Authorization: Warehouse (WH, FG), IT, Manager, Supervisor
-$current_dept = strtoupper(trim($department_func));
-$current_pos  = strtoupper(trim($position_func));
+$is_authorized = ($position_func === 'MANAGER' || $department_func === 'IT' || $selection_func === 'FN' || $selection_func === 'WH') ;
 
-
-$is_authorized = ($folder_func === 'WH' || $current_dept === 'IT' || $current_dept === 'FN');
-
- if (!$is_authorized) {
+if (!$is_authorized) {
     echo "<script>
             alert('เตือน: สิทธิ์การทำงานของคุณ ไม่ตรงกับกระบวนการนี้ กรุณาติดต่อผู้ดูแลระบบ');
             window.location.href = 'dashboard_mats.php';
           </script>";
- } 
-
-$is_authorized = (
-    in_array($current_dept, ['WH', 'FG', 'WAREHOUSE', 'IT']) || 
-    strpos($current_pos, 'MANAGER') !== false || 
-    strpos($current_pos, 'SUPERVISOR') !== false ||
-    strpos($current_pos, 'SUPPERVISOR') !== false
-);
+    exit();
+}
 
 // Search and filter parameters
+
 $invoice_search = isset($_GET['invoice_search']) ? htmlspecialchars(trim($_GET['invoice_search']), ENT_QUOTES, 'UTF-8') : '';
 $date_from      = isset($_GET['date_from']) ? htmlspecialchars(trim($_GET['date_from']), ENT_QUOTES, 'UTF-8') : '';
 $date_to        = isset($_GET['date_to']) ? htmlspecialchars(trim($_GET['date_to']), ENT_QUOTES, 'UTF-8') : '';
@@ -154,11 +145,7 @@ $date_to        = isset($_GET['date_to']) ? htmlspecialchars(trim($_GET['date_to
                 <div class="navbar-header">
                     <a class="navbar-brand" style="font-weight:700; color:#1e293b; font-size: 20px;" href="recive_invoice_order_list_mats.php?func=<?php echo $folder_func ?>">
                         Material Receive Management (Ingots)
-                        <?php if (!$is_authorized): ?>
-                            <span class="badge" style="background-color:#64748b; font-size:11px; margin-left:8px;">VIEW ONLY</span>
-                        <?php else: ?>
                             <span class="badge" style="background-color:#059669; font-size:11px; margin-left:8px;">AUTHORIZED</span>
-                        <?php endif; ?>
                     </a>
                 </div>
                 <?php include 'include/navbar.php'; ?>
@@ -186,11 +173,11 @@ $date_to        = isset($_GET['date_to']) ? htmlspecialchars(trim($_GET['date_to
                     <button class="btn btn-search" id="btn_search" onclick="search_data()">
                         SEARCH
                     </button>
-                    <?php if ($is_authorized): ?>
+                    
                         <a href="packing_list_process_mats.php?func=<?php echo $folder_func; ?>" class="btn-create-job">
                             + NEW RECEIVE MATERIAL
                         </a>
-                    <?php endif; ?>
+                    
                 </div>
             </div>
 
@@ -285,14 +272,8 @@ $date_to        = isset($_GET['date_to']) ? htmlspecialchars(trim($_GET['date_to
                                         echo "<td align='center'>{$pack_list_no}</td>";
                                         echo "<td align='center'>{$container_no}</td>";
                                         echo "<td align='center' style='font-weight:600; color:#4338ca;'>{$materials_no}</td>";
-                                        echo "<td align='center'>{$country}</td>";
-                                        
-                                        if ($is_authorized) {
-                                            echo "<td align='center'><span class='po-editable' onclick=\"openEditModal('{$gr_no}', '{$invoice_no}', '{$po_no}', '{$supplier_name}')\">{$po_no}</span></td>";
-                                        } else {
-                                            echo "<td align='center' style='font-weight:600;'>{$po_no}</td>";
-                                        }
-
+                                        echo "<td align='center'>{$country}</td>";                                        
+                                        echo "<td align='center'><span class='po-editable' onclick=\"openEditModal('{$gr_no}', '{$invoice_no}', '{$po_no}', '{$supplier_name}')\">{$po_no}</span></td>";
                                         echo "<td align='center'><span class='badge-status {$badge_status_class}'>{$receive_status}</span></td>";
                                         echo "</tr>";
                                     }

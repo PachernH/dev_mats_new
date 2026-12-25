@@ -11,13 +11,6 @@ if (empty($iduser_func)) {
 }
 
 $current_func  = strtoupper(trim(!empty($folder_func) ? $folder_func : ($_GET['func'] ?? '')));
-$current_dept  = strtoupper(trim($department_func));
-$is_authorized = ($current_func === 'WH' || $current_dept === 'IT' || $current_dept === 'FN');
-
-if (!$is_authorized) {
-    header("Location: booking_shipment_list_mats.php?func=" . urlencode($folder_func));
-    exit();
-}
 
 require_once 'dbcon_mats-new.php';
 require_once 'model/booking_shipment_model_mats.php';

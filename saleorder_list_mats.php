@@ -19,14 +19,12 @@ if (empty($iduser_func)) {
 $current_func = strtoupper(trim(!empty($folder_func) ? $folder_func : ($_GET['func'] ?? '')));
 $current_dept = strtoupper(trim($department_func));
 
-//$is_sale_authorized = ($current_func === 'SALE' || $current_dept === 'MK');
-
 // Search and filter parameters
 $so_search = isset($_GET['so_search']) ? htmlspecialchars(trim($_GET['so_search']), ENT_QUOTES, 'UTF-8') : '';
 $date_from = isset($_GET['date_from']) ? htmlspecialchars(trim($_GET['date_from']), ENT_QUOTES, 'UTF-8') : '';
 $date_to   = isset($_GET['date_to']) ? htmlspecialchars(trim($_GET['date_to']), ENT_QUOTES, 'UTF-8') : '';
 
-$is_sale_authorized = ($current_dept === 'IT' || $selection_func === 'MK' || $selection_func === 'PP') ;
+$is_sale_authorized = ($position_func === 'MANAGER' || $department_func === 'IT' || $selection_func === 'MK' || $selection_func === 'PP') ;
 
 
  if (!$is_sale_authorized) {

@@ -3,25 +3,26 @@ session_start();
 
 $iduser_func     = isset($_SESSION['ID']) ? htmlspecialchars($_SESSION['ID'], ENT_QUOTES, 'UTF-8') : '';
 $folder_func     = isset($_SESSION['FUNC']) ? htmlspecialchars($_SESSION['FUNC'], ENT_QUOTES, 'UTF-8') : '';
+$position_func   = isset($_SESSION['POSITION']) ? strtoupper(trim($_SESSION['POSITION'])) : '';
 $department_func = isset($_SESSION['DEPARTMENT']) ? strtoupper(trim($_SESSION['DEPARTMENT'])) : '';
+$selection_func  = isset($_SESSION['SECTION']) ? strtoupper(trim($_SESSION['SECTION'])) : '';
 
 if (empty($iduser_func)) {
     header("Location: index.php");
     exit();
 }
 
-$current_dept = strtoupper(trim($department_func));
-$is_authorized = ($folder_func === 'WH' || $current_dept === 'IT' || $current_dept === 'FN');
+$is_authorized = ($position_func === 'MANAGER' || $department_func === 'IT' || $selection_func === 'FN' || $selection_func === 'WH') ;
 
- if (!$is_authorized) {
+if (!$is_authorized) {
     echo "<script>
             alert('เตือน: สิทธิ์การทำงานของคุณ ไม่ตรงกับกระบวนการนี้ กรุณาติดต่อผู้ดูแลระบบ');
             window.location.href = 'dashboard_mats.php';
           </script>";
- } 
+    exit();
+}
 
-$current_func  = strtoupper(trim(!empty($folder_func) ? $folder_func : ($_GET['func'] ?? '')));
-$is_authorized = ($current_func === 'WH' || $department_func === 'EM' || $department_func === 'IT');
+
 
 // Filter parameters
 $po_search     = isset($_GET['po_search']) ? htmlspecialchars(trim($_GET['po_search']), ENT_QUOTES, 'UTF-8') : '';
@@ -141,9 +142,6 @@ $tab_status    = in_array($_GET['tab'] ?? '', ['PENDING_PO', 'PENDING_RECV', 'CO
                 <div class="navbar-header">
                     <a class="navbar-brand" style="font-weight:700; color:#1e293b; font-size: 20px;" href="purchase_order_receive_mats.php?func=<?php echo $folder_func; ?>">
                         Purchase Order Receiving Management (MATS)
-                        <span class="badge" style="background-color:<?php echo $is_authorized ? '#059669' : '#64748b'; ?>; font-size:11px; margin-left:8px;">
-                            <?php echo $is_authorized ? 'AUTHORIZED (WH/EM)' : 'VIEW ONLY'; ?>
-                        </span>
                     </a>
                 </div>
                 <?php include 'include/navbar.php'; ?>
@@ -179,11 +177,9 @@ $tab_status    = in_array($_GET['tab'] ?? '', ['PENDING_PO', 'PENDING_RECV', 'CO
                 </div>
                 <div class="filter-item" style="display: flex; flex-direction: row; gap: 8px;">
                     <button class="btn btn-search" onclick="search_po()">SEARCH</button>
-                    <?php if ($is_authorized): ?>
-                        <a href="purchase_order_entry_mats.php?func=<?php echo $folder_func; ?>" class="btn-create-rc">
-                            + NEW RECEIVE (RD)
-                        </a>
-                    <?php endif; ?>
+                    <a href="purchase_order_entry_mats.php?func=<?php echo $folder_func; ?>" class="btn-create-rc">
+                        + NEW RECEIVE (RD)
+                    </a>
                 </div>
             </div>
 
@@ -311,7 +307,7 @@ $tab_status    = in_array($_GET['tab'] ?? '', ['PENDING_PO', 'PENDING_RECV', 'CO
                                         $balQty  = $reqQty - $rcvQty;
                                         $uop     = htmlspecialchars(trim($row['UOP'] ?? ''), ENT_QUOTES, 'UTF-8');
                                         $dueDate = !empty($row['DUEDATE']) ? date('d/m/Y', strtotime($row['DUEDATE'])) : '-';
-                                        $clickFn = $is_authorized ? "onclick=\"go_to_entry_po('po', '{$poNo}', '{$seqNo}', '{$itemNo}', 1)\"" : "";
+                                        $clickFn = "onclick=\"go_to_entry_po('po', '{$poNo}', '{$seqNo}', '{$itemNo}', 1)\"";
                                     ?>
                                         <tr <?php echo $clickFn; ?>>
                                             <td align="center"><span class="badge-po"><?php echo $poNo; ?></span></td>
@@ -352,7 +348,7 @@ $tab_status    = in_array($_GET['tab'] ?? '', ['PENDING_PO', 'PENDING_RECV', 'CO
                                         $qty     = number_format((float)$row['QTYRECEIVED'], 2);
                                         $uop     = htmlspecialchars(trim($row['UOP'] ?? ''), ENT_QUOTES, 'UTF-8');
                                         $recDate = !empty($row['DATERECEIVED']) ? date('d/m/Y', strtotime($row['DATERECEIVED'])) : '-';
-                                        $clickFn = $is_authorized ? "onclick=\"go_to_entry_po('poreceiv', '{$poNo}', '{$seqNo}', '{$itemNo}', '{$rcpNum}')\"" : "";
+                                        $clickFn = "onclick=\"go_to_entry_po('poreceiv', '{$poNo}', '{$seqNo}', '{$itemNo}', '{$rcpNum}')\"";
                                     ?>
                                         <tr <?php echo $clickFn; ?>>
                                             <td align="center"><span class="badge-po"><?php echo $poNo; ?></span></td>

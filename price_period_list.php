@@ -4,6 +4,7 @@ $iduser_func     = $_SESSION['ID'] ?? '';
 $folder_func     = $_SESSION['FUNC'] ?? '';
 $department_func = isset($_SESSION['DEPARTMENT']) ? strtoupper(trim($_SESSION['DEPARTMENT'])) : '';
 $selection_func = isset($_SESSION['SECTION']) ? strtoupper(trim($_SESSION['SECTION'])) : '';
+$position_func   = isset($_SESSION['POSITION']) ? strtoupper(trim($_SESSION['POSITION'])) : '';
 
 if (empty($iduser_func)) {
     header("Location: index.php");
@@ -12,12 +13,10 @@ if (empty($iduser_func)) {
 
 $current_func = strtoupper(trim(!empty($folder_func) ? $folder_func : ($_GET['func'] ?? '')));
 
-//$is_authorized = ($current_func === 'SALE' || $department_func === 'MK');
-
 $search_period = htmlspecialchars(trim($_GET['search_period'] ?? ''), ENT_QUOTES, 'UTF-8');
 $search_cust   = htmlspecialchars(trim($_GET['search_cust'] ?? ''), ENT_QUOTES, 'UTF-8');
 
-$is_authorized = ($department_func === 'IT' || $selection_func === 'MK' || $selection_func === 'PP') ;
+$is_authorized = ($position_func==='MANAGER' || $department_func === 'IT' || $selection_func === 'MK' || $selection_func === 'PP') ;
 
  if (!$is_authorized) {
     echo "<script>
